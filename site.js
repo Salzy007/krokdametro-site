@@ -265,7 +265,8 @@
     { s: 6, g: 5, d: BEAT * 24, snd: [['knock', 350], ['whoosh', 1050], ['rustle', 1900], ['pos', 2650], ['coin', 3150], ['crunch', 3800]] },
   ];
   const clip = $('ksClip');
-  let idx = 0, tStep = 0, cues = [], userPaused = false, inView = false, ctx = null, bus = null, soundOn = false, playing = false;
+  let idx = 0, userPaused = false, inView = false, ctx = null, bus = null, soundOn = false, playing = false;
+  let at = 0, lastTs = 0, timer = 0, fired = 0, beatN = 0, dly = 0, lastCheck = 0;      // «часы» ролика (мс внутри шага) и поправка на опережение звука
 
   // Звук собирается из «бытовых» шумов и ударов, а не из чистых тонов: каждый звук чуть отличается по высоте и громкости (живее, чем одинаковые сэмплы),
   // всё идёт через общий компрессор и короткое эхо «кухни», под сцены тихо подложен ритм (шейкер, глухой удар, обод).
@@ -289,7 +290,7 @@
   const vv = (v) => v * (0.82 + Math.random() * 0.36);
   function tone(f, dur, type, vol, at = 0, f2 = null) {
     const c = ctx; if (!c) return;
-    const o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + at, v = vv(vol);
+    const o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + at + dly, v = vv(vol);
     o.type = type; o.frequency.setValueAtTime(hz(f), t0);
     if (f2) o.frequency.exponentialRampToValueAtTime(hz(f2), t0 + dur);
     g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
@@ -300,7 +301,7 @@
     const c = ctx; if (!c) return;
     const n = Math.max(1, Math.floor(c.sampleRate * dur)), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t0 = c.currentTime + at, v = vv(vol);
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t0 = c.currentTime + at + dly, v = vv(vol);
     s.buffer = buf; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(hz(freq), t0);
     if (freq2) f.frequency.exponentialRampToValueAtTime(hz(freq2), t0 + dur);
     g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + Math.min(0.012, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
@@ -356,19 +357,7 @@
     if (n % 8 === 6) { nz(0.04, 'bandpass', 1900, 1.2, 0.05); tone(420, 0.04, 'triangle', 0.03); }
   }
 
-  // Пауза настоящая: замирают и таймер шагов, и CSS-анимации сцены (класс is-paused), и звук. «Играть» продолжает с того же места.
-  let stepAt = 0, elapsed = 0;
   const mark = () => { const st = STEPS[idx]; document.querySelectorAll('#ksSteps .ks-how__line').forEach((l) => l.classList.toggle('is-on', +l.dataset.g === st.g)); };
-  function schedule(from) {                       // таймер шага и звуки с момента from (мс от начала шага)
-    clearTimeout(tStep); cues.forEach(clearTimeout); cues = [];
-    const st = STEPS[idx];
-    stepAt = Date.now() - from;
-    tStep = setTimeout(tick, Math.max(0, st.d - from));
-    if (soundOn && ctx) {
-      st.snd.forEach(([n, ms]) => { if (ms >= from) cues.push(setTimeout(() => SOUNDS[n](), ms - from)); });
-      for (let k = 0, i = 0; k < st.d; k += BEAT, i++) if (k >= from) cues.push(setTimeout(() => groove(i), k - from + (Math.random() - 0.5) * 12));
-    }
-  }
   // Смена сцены: старая уезжает влево, новая въезжает справа, поверх проезжает оранжевая полоса
   let outTimer = 0;
   function setScene(s, animate) {
@@ -384,34 +373,50 @@
       outTimer = setTimeout(() => { clip.querySelectorAll('.sc.is-out').forEach((x) => x.classList.remove('is-out')); clip.classList.remove('is-wipe'); }, 700);
     }
   }
-  function show(i) { idx = i; elapsed = 0; setScene(STEPS[i].s, true); mark(); schedule(0); }
-  function tick() { show((idx + 1) % STEPS.length); }
-  function run() {
-    if (playing) return;
-    playing = true;
-    clip.classList.remove('is-paused');
-    $('ksPlay').textContent = 'Пауза';
-    if (clip.dataset.s === String(STEPS[idx].s) && elapsed > 0) { mark(); schedule(elapsed); }     // продолжаем с места паузы
-    else show(idx);
+  // ---------- управление роликом: одни «часы» на всё ----------
+  // Время шага, смена сцен, звуки и ритм идут от одного счётчика at. Пауза замораживает счётчик (и CSS-анимации классом is-paused),
+  // «Играть» продолжает с того же места, звук включается и выключается на лету и ничего не перезапускает.
+  const LEAD = 70;                                  // звук ставим в очередь Web Audio чуть заранее, чтобы ритм не плавал от таймера
+  function enter(i) { idx = i; at = 0; fired = 0; beatN = 0; setScene(STEPS[i].s, true); mark(); }
+  function loop() {
+    const now = performance.now(), dt = Math.min(100, now - lastTs); lastTs = now;
+    at += dt;
+    const st = STEPS[idx];
+    if (soundOn && ctx) {
+      if (ctx.state !== 'running' && now - lastCheck > 800) { lastCheck = now; try { ctx.resume(); } catch (e) { /* не вышло — попробуем снова */ } }
+      while (fired < st.snd.length && st.snd[fired][1] <= at + LEAD) {
+        const [n, ms] = st.snd[fired++]; dly = Math.max(0, (ms - at) / 1000);
+        try { SOUNDS[n](); } catch (e) { /* один звук не должен ронять остальные */ } dly = 0;
+      }
+      while (beatN * BEAT <= at + LEAD && beatN * BEAT < st.d) {
+        dly = Math.max(0, (beatN * BEAT - at) / 1000);
+        try { groove(beatN); } catch (e) { /* то же */ } dly = 0; beatN++;
+      }
+    } else {                                        // без звука просто пропускаем наступившие события — после включения прошлое не посыплется
+      while (fired < st.snd.length && st.snd[fired][1] <= at) fired++;
+      while (beatN * BEAT <= at && beatN * BEAT < st.d) beatN++;
+    }
+    if (at >= st.d) enter((idx + 1) % STEPS.length);
   }
-  function halt() {
-    if (!playing) return;
-    playing = false;
-    elapsed = Date.now() - stepAt;
-    clearTimeout(tStep); cues.forEach(clearTimeout); cues = [];
-    clip.classList.add('is-paused');
+  function setPlaying(on) {
+    if (on === playing) return;
+    playing = on;
+    clearInterval(timer);
+    if (on) {
+      lastTs = performance.now();
+      clip.classList.remove('is-paused');
+      timer = setInterval(loop, 25);
+      if (soundOn && ctx && ctx.state !== 'running') { try { ctx.resume(); } catch (e) { /* ничего */ } }
+    } else clip.classList.add('is-paused');
   }
-  function sync() { if (inView && !userPaused && !document.hidden) run(); else halt(); }
-  function toggle() {
-    userPaused = !userPaused;
-    $('ksPlay').textContent = userPaused ? 'Играть' : 'Пауза';
-    if (userPaused) halt(); else if (inView) run();
-  }
-  function restartAt(i) { halt(); idx = i; elapsed = 0; if (!userPaused && inView) { clip.dataset.s = ''; void clip.offsetWidth; run(); } else { setScene(STEPS[i].s, true); mark(); clip.classList.add('is-paused'); } }
+  const sync = () => setPlaying(inView && !userPaused && !document.hidden);
+  const setLabel = () => { $('ksPlay').textContent = userPaused ? 'Играть' : 'Пауза'; };
+  function toggle() { userPaused = !userPaused; setLabel(); sync(); }
 
   if (clip) {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) { userPaused = true; idx = 1; $('ksPlay').textContent = 'Играть'; setScene(STEPS[1].s, false); mark(); }
+    if (reduce) { userPaused = true; idx = 1; setLabel(); setScene(STEPS[1].s, false); mark(); }
+    else { setScene(STEPS[0].s, false); mark(); }
     new IntersectionObserver((es) => { inView = es[0].isIntersecting; sync(); }, { threshold: 0.4 }).observe(clip);
     document.addEventListener('visibilitychange', sync);
     $('ksPlay').addEventListener('click', toggle);
@@ -421,14 +426,13 @@
       if (soundOn) audio();
       $('ksSound').setAttribute('aria-pressed', soundOn);
       $('ksSound').textContent = soundOn ? 'Звук включён' : 'Включить звук';
-      if (soundOn) { userPaused = false; $('ksPlay').textContent = 'Пауза'; restartAt(0); }      // с начала, чтобы звук совпал с кадрами
-      else { cues.forEach(clearTimeout); cues = []; }
     });
     $('ksSteps').addEventListener('click', (e) => {
       const l = e.target.closest('.ks-how__line'); if (!l) return;
-      restartAt(STEPS.findIndex((s) => s.g === +l.dataset.g));
+      userPaused = false; setLabel();
+      enter(STEPS.findIndex((x) => x.g === +l.dataset.g));
+      sync();
     });
-    if (!reduce) { setScene(STEPS[0].s, false); mark(); }
   }
 
   const up = $('ksUp');
