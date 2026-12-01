@@ -256,7 +256,7 @@
     { s: 3, g: 3, d: 2700, snd: [['sizzle', 0]] },
     { s: 4, g: 3, d: 2400, snd: [['thunk', 330], ['squirt', 900]] },
     { s: 5, g: 4, d: 2700, snd: [['bell', 300], ['bell', 950]] },
-    { s: 6, g: 5, d: 5600, snd: [['tap', 400], ['beep', 2100], ['kachunk', 2700]] },
+    { s: 6, g: 5, d: 5600, snd: [['tap', 400], ['rustle', 1900], ['coin', 2650]] },
   ];
   const clip = $('ksClip');
   let idx = 0, tStep = 0, cues = [], userPaused = false, inView = false, ctx = null, soundOn = false, playing = false;
@@ -283,19 +283,36 @@
     g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.08); g.gain.linearRampToValueAtTime(vol * 0.6, t0 + dur - 0.3); g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
     s.connect(f).connect(g).connect(c.destination); s.start(t0);
   }
+  // Шум через фильтр с огибающей: стуки, шорох, шипение — «бытовые» звуки без пищалок и чистых синусов
+  function nz(dur, type, freq, q, vol, at = 0, freq2 = null) {
+    const c = ctx; if (!c) return;
+    const n = Math.max(1, Math.floor(c.sampleRate * dur)), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t0 = c.currentTime + at;
+    s.buffer = buf; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t0);
+    if (freq2) f.frequency.exponentialRampToValueAtTime(freq2, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(0.012, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    s.connect(f).connect(g).connect(c.destination); s.start(t0);
+  }
+  // металлический звон: неточные обертоны, мгновенная атака, у каждого свой спад
+  function ring(base, vol, decay) {
+    [[1, 1, 1], [2.32, .55, .7], [3.86, .35, .5], [5.4, .2, .35]].forEach(([r, a, k]) => tone(base * r, decay * k, 'sine', vol * a));
+  }
   const SOUNDS = {
-    tap() { tone(1700, 0.05, 'square', 0.05); },
-    ding() { tone(880, 0.5, 'sine', 0.13); tone(1318, 0.65, 'sine', 0.09, 0.09); },
-    sizzle() {
-      noise(2.5, 3500, 0.07);
-      for (let i = 0; i < 14; i++) noise(0.04 + Math.random() * 0.05, 2500, 0.1, 0.1 + Math.random() * 2.2);
+    tap() { tone(170, 0.07, 'sine', 0.22, 0, 90); nz(0.05, 'lowpass', 1100, 0.7, 0.35); },                       // глухой стук пальца
+    ding() { nz(0.09, 'bandpass', 1500, 1.3, 0.22); tone(430, 0.1, 'sine', 0.12, 0, 210); },                    // «пуф» вылетающего талона
+    sizzle() {                                                                                                // гриль: ровный шорох + россыпь трескающихся брызг
+      nz(2.6, 'highpass', 5200, 0.5, 0.03);
+      nz(2.6, 'bandpass', 450, 0.8, 0.05);
+      for (let i = 0; i < 34; i++) nz(0.012 + Math.random() * 0.03, 'bandpass', 2500 + Math.random() * 4500, 1.5, 0.07 + Math.random() * 0.1, 0.05 + Math.random() * 2.4);
     },
-    thunk() { tone(150, 0.14, 'sine', 0.28, 0, 70); },
-    squirt() { tone(900, 0.28, 'sine', 0.07, 0, 260); noise(0.2, 2000, 0.05); },
-    bell() { [1568, 2093, 3136].forEach((f, i) => tone(f, 1.1, 'sine', 0.11 / (i + 1))); },
-    beep() { tone(1000, 0.09, 'square', 0.05); tone(1500, 0.14, 'square', 0.05, 0.12); },
-    kachunk() { tone(120, 0.12, 'sine', 0.25, 0, 60); tone(2600, 0.05, 'square', 0.03, 0.1); },
+    thunk() { tone(95, 0.13, 'sine', 0.3, 0, 52); nz(0.07, 'lowpass', 650, 0.7, 0.28); },                       // булка на тарелку
+    squirt() { nz(0.32, 'bandpass', 1500, 1.2, 0.09, 0, 500); },                                                // соус
+    bell() { nz(0.012, 'highpass', 4000, 0.7, 0.2); ring(2350, 0.09, 1.5); },                                   // настольный звонок «дзинь»
+    rustle() { [0, 0.09, 0.2, 0.31].forEach((d) => nz(0.14, 'bandpass', 2600 + Math.random() * 900, 0.7, 0.08, d)); },   // шорох бумажного пакета
+    coin() { ring(3100, 0.05, 0.35); tone(120, 0.08, 'sine', 0.18, 0, 70); nz(0.03, 'highpass', 5000, 0.7, 0.12); },   // мелочь и закрывшийся ящик
   };
+
 
   function show(i) {
     idx = i;

@@ -670,3 +670,46 @@ html.ks-locked { overflow: hidden; }
 .ks-round:active { transform: scale(.9); background: var(--orange); color: var(--ink); }
 .ks-prog i { transition: transform .1s; }
 @media (prefers-reduced-motion: reduce) { .ks-tap { display: none; } }
+
+/* ---- плавность: меньше перерисовок (на телефоне падал fps) ---- */
+/* кнопки «Заказать»: вместо пульса тенью (перерисовка каждый кадр) — кольцо и покачивание на compositor (transform/opacity) */
+.ks-cta, .ks-top .ks-cta, .ks-tabsbar__cta .ks-cta, .ks-cta--big, .ks-btn--cream.ks-cta { overflow: visible; animation: ksWiggle 5s 2.5s ease-in-out infinite; --ring: var(--orange); }
+.ks-cta--big { --ring: var(--ink); }
+.ks-btn--cream.ks-cta { --ring: var(--paper); }
+.ks-cta::after { display: none; }
+.ks-cta::before { content: ''; position: absolute; inset: 0; border: 2px solid var(--ring); border-radius: inherit; opacity: 0; pointer-events: none; animation: ksRing2 2.4s ease-out infinite; }
+@keyframes ksRing2 { 0% { transform: scale(1); opacity: .85; } 100% { transform: scale(1.22, 1.55); opacity: 0; } }
+@keyframes ksWiggle { 0%, 86%, 100% { transform: none; } 90% { transform: rotate(-2deg) scale(1.03); } 94% { transform: rotate(2deg) scale(1.03); } 97% { transform: none; } }
+
+/* карточка дога: бесконечные анимации внутри svg перерисовывают рамку каждый кадр — оставляем только при наведении/касании */
+.ks-dogcard__dog { animation: none; }
+.ks-dogcard__art .ks-steam { animation: none; opacity: .55; }
+@media (hover: hover) {
+  .ks-dogcard__art:hover .ks-dogcard__dog { animation: ksBob 1.8s ease-in-out infinite; }
+  .ks-dogcard__art:hover .ks-steam { animation: ksSteam 2.2s ease-in-out infinite; }
+}
+.ks-dogcard__art.ks-pop .ks-steam { animation: ksSteam 1.6s ease-in-out 1 both; }
+.ks-dogcard__art.ks-pop .ks-dogcard__dog { animation: ksBob 1.2s ease-in-out 1; }
+
+/* меню: теги появляются одним блоком, а не по штуке; колонки — сеткой (быстрее, чем многоколоночная вёрстка) */
+.ks-menu.is-in .ks-cat:not([hidden]) .ks-tag { animation: none; }
+.ks-menu.is-in .ks-cat:not([hidden]) .ks-tags { animation: ksRise .45s .3s both; }
+.ks-menu:not(.is-in) .ks-tags { opacity: 0; }
+@media (min-width: 900px) {
+  .ks-cat:not(.ks-cat--few) { columns: auto; display: grid; grid-template-columns: 1fr 1fr; column-gap: 88px; align-content: start; }
+}
+.ks-cat { contain: layout style; }
+
+/* ---- шапка на телефоне: название всегда видно. Строка 1 — знак и название, строка 2 — значки и растянутая «Заказать» ---- */
+@media (max-width: 639px) {
+  .ks-top__in { flex-wrap: wrap; height: auto; padding-top: 14px; padding-bottom: 16px; row-gap: 12px; }
+  .ks-top .ks-brand { flex: 1 1 100%; overflow: visible; }
+  .ks-top .ks-brand__name { display: inline; font-size: 18px; }
+  .ks-top__right { flex: 1 1 100%; width: 100%; gap: 8px; }
+  .ks-top__right .ks-round--top { width: 48px; height: 48px; flex: none; }
+  .ks-top__right .ks-cta { flex: 1 1 auto; min-height: 48px; font-size: 14px; }
+}
+@media (max-width: 359px) { .ks-top .ks-brand__name { font-size: 16px; } }
+html { overflow-x: clip; }
+.ks-hero-wrap, main { overflow-x: clip; }
+@keyframes ksRing2 { 0% { transform: scale(1); opacity: .85; } 100% { transform: scale(1.12, 1.4); opacity: 0; } }
