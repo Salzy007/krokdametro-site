@@ -258,7 +258,7 @@
   const BEAT = 231;
   const STEPS = [
     { s: 1, g: 1, d: BEAT * 14, snd: [['swipe', 220], ['tap', 1000], ['tok', 1010], ['swipe', 1650], ['tap', 2180], ['click', 2200], ['tok2', 2330]] },
-    { s: 2, g: 2, d: BEAT * 12, snd: [['printer', 60], ['tear', 760], ['pop', 820], ['glint', 900]] },
+    { s: 2, g: 2, d: BEAT * 12, snd: [['printer', 60], ['digits', 260], ['tear', 760], ['pop', 820], ['glint', 900]] },
     { s: 3, g: 3, d: BEAT * 12, snd: [['sizzle', 0], ['chop', 280], ['flip', 1250], ['clang', 1900]] },
     { s: 4, g: 3, d: BEAT * 10, snd: [['crinkle', 100], ['thump', 420], ['squish', 440], ['crinkle', 1000], ['stamp', 1480]] },
     { s: 5, g: 4, d: BEAT * 12, snd: [['buzz', 260], ['bell', 520], ['bell', 1180]] },
@@ -320,6 +320,7 @@
     click() { nz(0.012, 'highpass', 3500, 0.8, 0.28); nz(0.025, 'lowpass', 900, 0.7, 0.2, 0.012); },
     // 2. купон: принтер с трещоткой, отрыв, «пуф»
     printer() { nz(0.8, 'lowpass', 220, 0.7, 0.05); for (let i = 0; i < 17; i++) nz(0.02, 'bandpass', 2100 + i * 70, 2.5, 0.1, i * 0.042); },
+    digits() { let t = 0, gap = 0.028; for (let i = 0; i < 17; i++) { nz(0.014, 'bandpass', 2300 + Math.random() * 500, 2.2, 0.1, t); t += gap; gap *= 1.13; } },
     tear() { nz(0.15, 'bandpass', 3200, 0.8, 0.17, 0, 900); },
     pop() { nz(0.09, 'bandpass', 1500, 1.3, 0.22); tone(430, 0.1, 'sine', 0.12, 0, 210); },
     glint() { for (let i = 0; i < 4; i++) tone(3000 + Math.random() * 1600, 0.05, 'sine', 0.02, i * 0.05); },
@@ -469,7 +470,7 @@
     const prog = document.querySelector('.ks-prog');
     const fill = prog && prog.querySelector('b'), train = prog && prog.querySelector('i');
     const geo = { anchors: [], barH: 0, docH: 0, trackW: 0 };
-    let mQueued = false, fQueued = false;
+    let mQueued = false, fQueued = false, lastP = -1;
     const measure = () => {
       mQueued = false;
       geo.docH = root.scrollHeight;
@@ -484,8 +485,11 @@
       fQueued = false;
       const y = scrollY, room = geo.docH - innerHeight;
       const p = room > 2 ? Math.min(1, Math.max(0, y / room)) : 0;
-      if (train) train.style.transform = `translate3d(${(p * geo.trackW).toFixed(1)}px, 0, 0)`;
-      if (fill) fill.style.transform = `scaleX(${p.toFixed(4)})`;
+      if (Math.abs(p - lastP) > 0.0004) {
+        lastP = p;
+        if (train) train.style.transform = `translate3d(${(p * geo.trackW).toFixed(1)}px, 0, 0)`;
+        if (fill) fill.style.transform = `scaleX(${p.toFixed(4)})`;
+      }
       if (!bar || Date.now() < lockSpy) return;
       // блок активен, когда его верх выше линии «лента + 90 px»; у соседних блоков (меню в две колонки) верх может совпасть — тогда оставляем выбранный
       const line = y + geo.barH + 90;
@@ -500,7 +504,8 @@
     };
     const askFrame = () => { if (!fQueued) { fQueued = true; requestAnimationFrame(frame); } };
     addEventListener('scroll', askFrame, { passive: true });
-    addEventListener('resize', askMeasure);
+    let lastW = innerWidth;
+    addEventListener('resize', () => { if (innerWidth !== lastW) { lastW = innerWidth; askMeasure(); } else askFrame(); });     // на iOS адресная строка меняет высоту при скролле — это не повод пересчитывать страницу
     addEventListener('orientationchange', askMeasure);
     addEventListener('load', askMeasure);
     if ('ResizeObserver' in window) new ResizeObserver(askMeasure).observe(document.body);
@@ -518,7 +523,13 @@
       ring.style.left = e.clientX + 'px'; ring.style.top = e.clientY + 'px';
       host.appendChild(ring); ring.addEventListener('animationend', () => ring.remove(), { once: true });
       const t = e.target.closest && e.target.closest(POP);
-      if (t) { t.classList.remove('ks-pop'); void t.offsetWidth; t.classList.add('ks-pop'); setTimeout(() => t.classList.remove('ks-pop'), 520); }
+      if (t) {
+        // «прожим» делаем через WAAPI поверх текущей анимации/позы (composite: add), а не заменой CSS-анимации:
+        // иначе после окончания прежняя анимация появления запускалась бы заново и блок мигал (пропадал и появлялся)
+        const keep = t.classList.contains('ks-dogcard__art') ? 1700 : 520;
+        t.classList.add('ks-pop'); clearTimeout(t._popT); t._popT = setTimeout(() => t.classList.remove('ks-pop'), keep);
+        if (t.animate) { try { t.animate([{ transform: 'scale(1)' }, { transform: 'scale(.95) rotate(-.6deg)', offset: .35 }, { transform: 'scale(1.04) rotate(.4deg)', offset: .7 }, { transform: 'scale(1)' }], { duration: 500, easing: 'cubic-bezier(.2,.9,.3,1.3)', composite: 'add' }); } catch (err) { /* без composite — просто без прожима */ } }
+      }
       if (navigator.vibrate && e.target.closest && e.target.closest('a, button')) { try { navigator.vibrate(8); } catch (err) { /* не везде есть */ } }
     }, { passive: true });
   }
