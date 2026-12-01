@@ -386,6 +386,21 @@
     upd();
   }
 
+  // ---------- отклик на касание: кольцо под пальцем + «прожим» нажатого блока (мыши это не нужно: у неё есть наведение) ----------
+  {
+    const host = document.createElement('div'); host.className = 'ks-taps'; host.setAttribute('aria-hidden', 'true'); document.body.appendChild(host);
+    const POP = '.ks-item, .ks-pt, .ks-tag, .ks-sizecard, .ks-how__line, .ks-plate, .ks-dogcard__art, .ks-dogcard__name, .ks-bag, .ks-foot__hrow, .ks-hero__img, .ks-clip, .ks-hero__title, .ks-hero__sub, .ks-note';
+    addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') return;
+      const ring = document.createElement('i'); ring.className = 'ks-tap';
+      ring.style.left = e.clientX + 'px'; ring.style.top = e.clientY + 'px';
+      host.appendChild(ring); ring.addEventListener('animationend', () => ring.remove(), { once: true });
+      const t = e.target.closest && e.target.closest(POP);
+      if (t) { t.classList.remove('ks-pop'); void t.offsetWidth; t.classList.add('ks-pop'); setTimeout(() => t.classList.remove('ks-pop'), 520); }
+      if (navigator.vibrate && e.target.closest && e.target.closest('a, button')) { try { navigator.vibrate(8); } catch (err) { /* не везде есть */ } }
+    }, { passive: true });
+  }
+
   // ---------- защита: без копирования, масштаба и сдвигов шрифта ----------
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault()));
   document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
