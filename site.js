@@ -1,0 +1,452 @@
+// Сайт KrokDaMetro. Меню, цены, точки, часы и ожидание — только с сервера (/api/site), обновляются сами:
+// long-poll /api/wait (тот же сигнал «pub», что у mini app) + раз в минуту (открыта/закрыта меняется по часам).
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const isHome = !!$('ksMenu');
+  // На GitHub Pages нет сервера: страница получена сборкой tools/build_pages.py (html[data-static]) и читает снимок site-data.json.
+  const STATIC = document.documentElement.hasAttribute('data-static');
+  // всегда открываемся сверху: браузер не должен возвращать прежнюю прокрутку, а ссылка с #якорем не должна уводить вниз
+  try { history.scrollRestoration = 'manual'; } catch (e) { /* старые браузеры */ }
+  if (isHome && location.hash) history.replaceState(null, '', location.pathname + location.search);
+  if (isHome) scrollTo(0, 0);
+  addEventListener('pageshow', (e) => { if (e.persisted && isHome) scrollTo(0, 0); });
+  let resolveData; const dataReady = new Promise((r) => { resolveData = r; });
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const money = (k) => (k / 100).toFixed(2);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const clock = new Intl.DateTimeFormat('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Minsk' });
+
+  let data = null;
+  let v = 0;
+  let lastSig = '', lastMenuSig = '', lastPtsSig = '';
+
+  document.addEventListener('touchstart', () => {}, { passive: true });   // :active на iPhone
+
+  function sizesInline(sizes) {
+    if (sizes.length === 1) return money(sizes[0].price);
+    return sizes.map((s) => `<i>${esc(s.label || s.id)}</i>${money(s.price)}`).join('');
+  }
+
+  function dogHtml(it) {
+    const sizes = it.sizes || [];
+    const tags = (arr) => arr.map((x) => `<span class="ks-tag">${esc(x)}</span>`).join('');
+    return `<div class="ks-dogcard"><div class="ks-dogcard__art"><svg viewBox="0 0 300 190" aria-hidden="true">` +
+      `<ellipse cx="150" cy="168" rx="104" ry="9" fill="#211D1B" opacity=".22"/>` +
+      `<g transform="translate(18 -4) scale(1.15)" stroke="#F3EEE6" stroke-width="4" fill="none" stroke-linecap="round"><path class="ks-steam ks-steam--1" d="M176 34c-5-6 5-10 0-16s5-10 0-14"/><path class="ks-steam ks-steam--2" d="M194 30c-5-6 5-10 0-16s5-10 0-14"/><path class="ks-steam ks-steam--3" d="M212 34c-5-6 5-10 0-16s5-10 0-14"/></g>` +
+      `<g class="ks-dogcard__dog"><use href="#ksDogArt" transform="translate(18 -4) scale(1.15)"/></g></svg></div>` +
+      `<div class="ks-dogcard__body"><h3 class="ks-dogcard__name">${esc(it.name)}</h3>${it.desc ? `<p class="ks-dogcard__desc">${esc(it.desc)}</p>` : ''}` +
+      `<div class="ks-sizes">${sizes.map((s) => `<div class="ks-sizecard"><span class="ks-sizecard__l">${esc(s.label || s.id)}</span><span class="ks-sizecard__p">${money(s.price)}<small>BYN</small></span></div>`).join('')}</div>` +
+      (data.sausages?.length ? `<p class="ks-tags__h">Сосиска на выбор</p><div class="ks-tags">${tags(data.sausages.map((s) => s.name))}</div>` : '') +
+      (data.sauces?.length ? `<p class="ks-tags__h">Соусы без доплаты</p><div class="ks-tags">${tags(data.sauces)}</div>` : '') +
+      '</div></div>';
+  }
+
+  function itemHtml(it) {
+    const sizes = it.sizes || [];
+    if (!sizes.length) return '';
+    if (it.kind === 'dog') return dogHtml(it);
+    const longLabels = sizes.length > 1 && sizes.some((s) => String(s.label || s.id).length > 2);
+    let h = '<div class="ks-item">';
+    if (longLabels) {
+      h += `<div class="ks-line"><span class="ks-line__name">${esc(it.name)}</span></div>`;
+      if (it.desc) h += `<p class="ks-item__desc">${esc(it.desc)}</p>`;
+      for (const s of sizes) {
+        h += `<div class="ks-line ks-line--size"><span class="ks-line__name">${esc(s.label || s.id)}</span>` +
+             `<span class="ks-line__price">${money(s.price)}</span></div>`;
+      }
+    } else {
+      h += `<div class="ks-line"><span class="ks-line__name">${esc(it.name)}</span>` +
+           `<span class="ks-line__price">${sizesInline(sizes)}</span></div>`;
+      if (it.desc) h += `<p class="ks-item__desc">${esc(it.desc)}</p>`;
+    }
+    if (it.kind === 'dog') {
+      if (data.sausages?.length) h += `<p class="ks-item__extra"><b>Сосиска:</b> ${data.sausages.map((s) => esc(s.name)).join(', ')}</p>`;
+      if (data.sauces?.length) h += `<p class="ks-item__extra"><b>Соусы без доплаты:</b> ${data.sauces.map(esc).join(', ')}</p>`;
+    }
+    return h + '</div>';
+  }
+
+  // Меню: один раздел на экране, переключается плашками внутри блока (без прокрутки — перескакивать нечему).
+  let activeMenu = '';
+  function renderMenu() {
+    const box = $('ksMenu');
+    if (!data.categories.some((c) => c.id === activeMenu)) activeMenu = data.categories[0]?.id || '';
+    box.innerHTML =
+      '<div class="ks-chips" id="ksChips" role="tablist">' +
+        data.categories.map((c) => `<button class="ks-chip2${c.id === activeMenu ? ' is-on' : ''}" type="button" role="tab" data-cat="${esc(c.id)}" aria-selected="${c.id === activeMenu}">${esc(c.title)}</button>`).join('') +
+      '</div>' +
+      data.categories.map((c) =>
+        `<div class="ks-cat${c.items.length <= 2 ? ' ks-cat--few' : ''}" data-cat="${esc(c.id)}" role="tabpanel"${c.id === activeMenu ? '' : ' hidden'}>${c.items.map(itemHtml).join('')}</div>`).join('');
+    box.removeAttribute('aria-busy');
+  }
+  if ($('ksMenu')) $('ksMenu').addEventListener('click', (e) => {
+    const b = e.target.closest('.ks-chip2'); if (!b) return;
+    activeMenu = b.dataset.cat;
+    $('ksMenu').querySelectorAll('.ks-chip2').forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-selected', on); });
+    $('ksMenu').querySelectorAll('.ks-cat').forEach((x) => { x.hidden = x.dataset.cat !== activeMenu; });
+  });
+
+  // Плашки сверху на всей странице: три крупных блока. Подложка едет к активной; активная определяется по прокрутке.
+  let activeCat = 'top';
+  function tabItems() {
+    return [{ id: 'top', title: 'Главная', short: 'Главная' }, { id: 'how', title: 'Как заказать', short: 'Заказ' }, { id: 'menu', title: 'Меню', short: 'Меню' }, { id: 'points', title: 'Где забрать', short: 'Точки' }];
+  }
+  function renderTabs() {
+    const nav = $('ksTabs');
+    if (!nav) return;
+    const items = tabItems();
+    nav.innerHTML = '<span class="ks-tabs__bg" id="ksTabBg"></span>' +
+      items.map((c) => `<button class="ks-tab" type="button" data-id="${esc(c.id)}"><span class="ks-tab__f">${esc(c.title)}</span><span class="ks-tab__s">${esc(c.short || c.title)}</span></button>`).join('');
+    if (!items.some((c) => c.id === activeCat)) activeCat = 'top';
+    markTab(true);
+  }
+  function markTab(instant) {
+    const nav = $('ksTabs'), bg = $('ksTabBg');
+    if (!bg) return;
+    let on = null;
+    nav.querySelectorAll('.ks-tab').forEach((b) => { const is = b.dataset.id === activeCat; b.classList.toggle('is-on', is); if (is) on = b; });
+    bg.style.opacity = on ? '1' : '0';
+    if (!on) return;
+    if (instant) bg.style.transition = 'none';
+    bg.style.width = on.offsetWidth + 'px';
+    bg.style.transform = `translateX(${on.offsetLeft}px)`;
+    if (instant) { bg.offsetWidth; bg.style.transition = ''; }
+    const want = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
+    if (nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, want);      // без плавности: два плавных скролла сразу отменяют друг друга
+  }
+  // Свой плавный скролл: цель пересчитывается каждый кадр (если страница сдвинулась — едем уже к новому месту),
+  // любое касание, колесо или клавиша сразу отдаёт управление пользователю. Никаких «доводок» прыжком.
+  // Верх блока по самому блоку (не по заголовку: заголовок может быть липким и «убегать» от расчёта).
+  const anchorY = (el) => el.getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(el).paddingTop);
+  let gliding = 0;
+  function glide(goal) {
+    cancelAnimationFrame(gliding);
+    const from = scrollY, t0 = performance.now(), dur = Math.min(900, 450 + Math.abs(goal() - from) * 0.12);
+    lockSpy = Date.now() + dur + 300;
+    const stop = () => { cancelAnimationFrame(gliding); lockSpy = 0; };
+    ['wheel', 'touchstart', 'keydown'].forEach((ev) => addEventListener(ev, stop, { once: true, passive: true }));
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      scrollTo(0, from + (goal() - from) * e);
+      if (k < 1) gliding = requestAnimationFrame(step); else { scrollTo(0, goal()); lockSpy = Date.now() + 200; }
+    };
+    gliding = requestAnimationFrame(step);
+  }
+  let lockSpy = 0, spyTick = false;
+  if ($('ksTabs')) {
+    $('ksTabs').addEventListener('click', (e) => {
+      const b = e.target.closest('.ks-tab'); if (!b) return;
+      activeCat = b.dataset.id; markTab();
+      const el = document.getElementById(activeCat);
+      if (!el) return;
+      if (activeCat === 'top') { glide(() => 0); return; }
+      const goal = () => Math.max(0, anchorY(el) - $('ksTabs').closest('.ks-tabsbar').offsetHeight - 14);
+      glide(goal);
+    });
+    let spyQueued = false;
+    addEventListener('scroll', () => {
+      if (spyQueued || Date.now() < lockSpy) return;
+      spyQueued = true;
+      requestAnimationFrame(() => {
+        spyQueued = false;
+        const line = $('ksTabs').closest('.ks-tabsbar').getBoundingClientRect().bottom + 90;      // заголовок блока уже на экране — блок активен
+        // на компьютере меню в две колонки: у соседних разделов верх совпадает — тогда оставляем уже выбранный
+        let cur = '', best = -1e9, ties = [];
+        for (const it of tabItems()) {
+          if (it.id === 'top') continue;
+          const el = document.getElementById(it.id); if (!el) continue;
+          const top = el.getBoundingClientRect().top + parseFloat(getComputedStyle(el).paddingTop);
+          if (top > line) continue;
+          if (top > best + 4) { best = top; ties = [it.id]; } else if (top > best - 4) ties.push(it.id);
+        }
+        cur = ties.includes(activeCat) ? activeCat : (ties[0] || 'top');
+        const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+        if (end && cur === 'top') cur = 'points';
+        if (cur !== activeCat) { activeCat = cur; markTab(); }
+      });
+    }, { passive: true });
+  }
+
+  function renderPoints() {
+    const box = $('ksPoints');
+    box.innerHTML = data.points.map((p) => {
+      const closed = !p.open;
+      const addr = p.address && p.address !== p.title ? p.address : '';
+      return `<li class="ks-pt${p.metro ? ' ks-pt--metro' : ''}${closed ? ' is-closed' : ''}">
+        <div class="ks-pt__main">
+          <p class="ks-pt__title">${esc(p.metro ? 'м. ' + p.title : p.title)}</p>
+          ${addr ? `<p class="ks-pt__addr">${esc(addr)}</p>` : ''}
+          ${p.hours ? `<p class="ks-pt__hours">${esc(p.hours)}</p>` : ''}
+        </div>
+        ${STATIC ? '' : `<div class="ks-pt__wait">
+          <span class="ks-pt__eta">${closed ? 'закрыто' : `~${p.eta} мин`}</span>
+          <span class="ks-pt__lbl">${closed ? 'сейчас' : 'ожидание'}</span>
+        </div>`}
+      </li>`;
+    }).join('');
+    box.removeAttribute('aria-busy');
+    if (STATIC) { const n = document.querySelector('#points .ks-note'); if (n) n.textContent = 'Актуальное время ожидания и заказ — в боте.'; }
+  }
+
+  function renderLive() {
+    const dog = data.categories.flatMap((c) => c.items).find((i) => i.kind === 'dog');
+    const min = dog && dog.sizes.length ? Math.min(...dog.sizes.map((s) => s.price)) : null;
+    $('ksHeroPrice').textContent = min != null ? `от ${money(min)} BYN` : '';
+    // Талон-пример: время по живой очереди первой открытой точки у метро — как посчитал бы бот.
+    const p = data.points.find((x) => x.open && x.metro) || data.points.find((x) => x.open);
+    $('ksTicketPoint').textContent = p ? (p.metro ? `м. ${p.title}` : p.title) : 'KrokDaMetro';
+    $('ksTicketTime').textContent = clock.format(new Date(Date.now() + (p ? p.eta : 7) * 60000));
+  }
+
+  function renderFoot() {
+    const box = $('ksFootHours');
+    if (!box) return;
+    const rows = data.points.filter((p) => p.hours);
+    box.innerHTML = rows.length
+      ? rows.map((p) => `<div class="ks-foot__hrow"><b>${esc(p.metro ? 'м. ' + p.title : p.title)}</b><span>${esc(p.hours)}</span></div>`).join('')
+      : '<p class="ks-foot__p">Часы работы уточняем.</p>';
+  }
+
+  function render() {
+    renderFoot();
+    if (!isHome) return;
+    renderLive();
+    const menuSig = JSON.stringify([data.categories, data.sausages, data.sauces]);
+    const ptsSig = JSON.stringify(data.points);
+    if (menuSig !== lastMenuSig) { lastMenuSig = menuSig; renderMenu(); }       // меню перерисовываем, только если изменилось оно само (не очередь на точках)
+    if (ptsSig !== lastPtsSig) { lastPtsSig = ptsSig; renderPoints(); }
+  }
+
+  async function load() {
+    const r = await fetch(STATIC ? 'site-data.json' : '/api/site', { cache: 'no-store' });
+    if (!r.ok) throw new Error('site ' + r.status);
+    data = await r.json();
+    v = data.v;
+    render();
+    resolveData();
+    if (isHome) $('ksMenuNote').textContent = 'Цены в белорусских рублях, как в боте.';
+  }
+
+  async function loadSafe() {
+    for (let i = 0; ; i++) {
+      try { await load(); return; } catch (e) {
+        if (!data && isHome) $('ksMenuNote').textContent = 'Меню загружается… если долго, проверьте интернет.';
+        await sleep(Math.min(15000, 2000 * (i + 1)));
+      }
+    }
+  }
+
+  async function poll() {
+    for (;;) {
+      try {
+        const r = await fetch('/api/wait?pub=' + v, { cache: 'no-store' });
+        if (!r.ok) { await sleep(5000); continue; }
+        const j = await r.json();
+        if (j.pub !== v) await loadSafe();
+      } catch (e) { await sleep(5000); }
+    }
+  }
+
+  // ---------- ролик «Как это работает» ----------
+  // Шесть сцен идут по таймеру, CSS анимирует по data-s. Звук синтезируется в браузере (WebAudio), включается кнопкой.
+  const STEPS = [
+    { s: 1, g: 1, d: 3300, snd: [['tap', 1050], ['tap', 2250]] },
+    { s: 2, g: 2, d: 2800, snd: [['ding', 150]] },
+    { s: 3, g: 3, d: 2700, snd: [['sizzle', 0]] },
+    { s: 4, g: 3, d: 2400, snd: [['thunk', 330], ['squirt', 900]] },
+    { s: 5, g: 4, d: 2700, snd: [['bell', 300], ['bell', 950]] },
+    { s: 6, g: 5, d: 5600, snd: [['tap', 400], ['beep', 2100], ['kachunk', 2700]] },
+  ];
+  const clip = $('ksClip');
+  let idx = 0, tStep = 0, cues = [], userPaused = false, inView = false, ctx = null, soundOn = false, playing = false;
+
+  function audio() {
+    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ctx = null; } }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(f, dur, type, vol, at = 0, f2 = null) {
+    const c = ctx; if (!c) return;
+    const o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(f, t0);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+  }
+  function noise(dur, hp, vol, at = 0) {
+    const c = ctx; if (!c) return;
+    const n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t0 = c.currentTime + at;
+    s.buffer = buf; f.type = 'highpass'; f.frequency.value = hp;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.08); g.gain.linearRampToValueAtTime(vol * 0.6, t0 + dur - 0.3); g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+    s.connect(f).connect(g).connect(c.destination); s.start(t0);
+  }
+  const SOUNDS = {
+    tap() { tone(1700, 0.05, 'square', 0.05); },
+    ding() { tone(880, 0.5, 'sine', 0.13); tone(1318, 0.65, 'sine', 0.09, 0.09); },
+    sizzle() {
+      noise(2.5, 3500, 0.07);
+      for (let i = 0; i < 14; i++) noise(0.04 + Math.random() * 0.05, 2500, 0.1, 0.1 + Math.random() * 2.2);
+    },
+    thunk() { tone(150, 0.14, 'sine', 0.28, 0, 70); },
+    squirt() { tone(900, 0.28, 'sine', 0.07, 0, 260); noise(0.2, 2000, 0.05); },
+    bell() { [1568, 2093, 3136].forEach((f, i) => tone(f, 1.1, 'sine', 0.11 / (i + 1))); },
+    beep() { tone(1000, 0.09, 'square', 0.05); tone(1500, 0.14, 'square', 0.05, 0.12); },
+    kachunk() { tone(120, 0.12, 'sine', 0.25, 0, 60); tone(2600, 0.05, 'square', 0.03, 0.1); },
+  };
+
+  function show(i) {
+    idx = i;
+    const st = STEPS[i];
+    clip.dataset.s = st.s;
+    document.querySelectorAll('#ksSteps .ks-how__line').forEach((l) => l.classList.toggle('is-on', +l.dataset.g === st.g));
+    cues.forEach(clearTimeout); cues = [];
+    if (soundOn && ctx && playing) st.snd.forEach(([n, ms]) => cues.push(setTimeout(() => SOUNDS[n](), ms)));
+  }
+  function tick() { show((idx + 1) % STEPS.length); tStep = setTimeout(tick, STEPS[idx].d); }
+  function run() {
+    if (playing) return;
+    playing = true; show(idx); clearTimeout(tStep); tStep = setTimeout(tick, STEPS[idx].d);
+    $('ksPlay').textContent = 'Пауза';
+  }
+  function halt() { playing = false; clearTimeout(tStep); cues.forEach(clearTimeout); cues = []; }
+  function sync() { if (inView && !userPaused && !document.hidden) run(); else halt(); }
+
+  if (clip) {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { userPaused = true; idx = 1; $('ksPlay').textContent = 'Играть'; }
+    new IntersectionObserver((es) => { inView = es[0].isIntersecting; sync(); }, { threshold: 0.4 }).observe(clip);
+    document.addEventListener('visibilitychange', sync);
+    $('ksPlay').addEventListener('click', () => {
+      userPaused = !userPaused;
+      $('ksPlay').textContent = userPaused ? 'Играть' : 'Пауза';
+      halt(); if (!userPaused && inView) run();
+    });
+    $('ksSound').addEventListener('click', () => {
+      soundOn = !soundOn;
+      if (soundOn) audio();
+      $('ksSound').setAttribute('aria-pressed', soundOn);
+      $('ksSound').textContent = soundOn ? 'Звук включён' : 'Включить звук';
+      if (soundOn) { userPaused = false; halt(); idx = 0; run(); }      // с начала, чтобы звук совпал с кадрами
+      else { cues.forEach(clearTimeout); cues = []; }
+    });
+    $('ksSteps').addEventListener('click', (e) => {
+      const l = e.target.closest('.ks-how__line'); if (!l) return;
+      const to = STEPS.findIndex((s) => s.g === +l.dataset.g);
+      halt(); idx = to; if (!userPaused && inView) run(); else show(to);
+    });
+    show(idx);
+  }
+
+  const up = $('ksUp');
+  if (up) up.addEventListener('click', (e) => { e.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); });
+
+  // ---------- анимации появления (только transform/opacity; при reduced-motion выключены) ----------
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+    const els = [...document.querySelectorAll('.ks-plate, .ks-note, .ks-clipbox, .ks-how__line, .ks-bag, .ks-foot__head, .ks-foot__cols > div')];
+    els.forEach((e) => {
+      e.classList.add('ks-rv');
+      const sibs = [...e.parentElement.children].filter((x) => x.classList.contains('ks-rv') || x === e);
+      e.style.setProperty('--d', (sibs.indexOf(e) * 80) + 'ms');
+    });
+    const io = new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('is-in'); io.unobserve(x.target); } }), { threshold: 0.12, rootMargin: '0px 0px -5% 0px' });
+    els.forEach((e) => io.observe(e));
+    setTimeout(() => els.forEach((e) => e.classList.add('is-in')), 7000);       // страховка: если наблюдатель не сработал
+    const menuBox = $('ksMenu');
+    if (menuBox) {
+      const io3 = new IntersectionObserver((es) => { if (es[0].isIntersecting) { menuBox.classList.add('is-in'); io3.disconnect(); } }, { threshold: 0.12 });
+      io3.observe(menuBox);
+      setTimeout(() => menuBox.classList.add('is-in'), 7000);
+    }
+    const pts = $('ksPoints');
+    if (pts) {
+      const io2 = new IntersectionObserver((es) => { if (es[0].isIntersecting) { pts.classList.add('is-in'); io2.disconnect(); } }, { threshold: 0.2 });
+      io2.observe(pts);
+      setTimeout(() => pts.classList.add('is-in'), 7000);
+    }
+  } else { if ($('ksPoints')) $('ksPoints').classList.add('is-in'); if ($('ksMenu')) $('ksMenu').classList.add('is-in'); }
+  const pauseIO = new IntersectionObserver((es) => es.forEach((x) => x.target.classList.toggle('is-off', !x.isIntersecting)));
+  if ($('ksPoints')) pauseIO.observe($('ksPoints'));
+
+  // ---------- прогресс прокрутки: «поезд» едет по линии в нижней части ленты разделов (поверх контента ничего нет) ----------
+  {
+    const root = document.documentElement;
+    let queued = false;
+    const upd = () => {
+      queued = false;
+      const room = root.scrollHeight - innerHeight;
+      root.style.setProperty('--p', room > 2 ? Math.min(1, Math.max(0, scrollY / room)).toFixed(4) : '0');
+    };
+    const ask = () => { if (!queued) { queued = true; requestAnimationFrame(upd); } };
+    addEventListener('scroll', ask, { passive: true });
+    addEventListener('resize', ask);
+    if ('ResizeObserver' in window) new ResizeObserver(ask).observe(document.body);
+    upd();
+  }
+
+  // ---------- защита: без копирования, масштаба и сдвигов шрифта ----------
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault()));
+  document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '0', 'a', 'c', 'x', 's', 'u'].includes(e.key.toLowerCase())) e.preventDefault();
+  });
+  // никаких двойных нажатий: второй клик по той же кнопке или ссылке в течение 0.7 с игнорируется
+  // (иначе «Заказать» открыл бы Telegram дважды, «Звук» и «Пауза» щёлкнули бы туда-обратно, а прокрутка стартовала бы заново)
+  const lastClick = new WeakMap();
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('a, button');
+    if (!b) return;
+    const now = Date.now();
+    if (now - (lastClick.get(b) || 0) < 700) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    lastClick.set(b, now);
+  }, true);
+  document.addEventListener('selectstart', (e) => e.preventDefault());
+  document.addEventListener('dblclick', (e) => e.preventDefault());
+  // страница показывается, когда шрифты готовы (максимум 1.6 с): иначе всё «подпрыгнет», когда они подгрузятся
+  const showPage = () => document.documentElement.classList.remove('ks-wait');
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(showPage); else showPage();
+  document.querySelectorAll('.ks-hero, .ks-band--menu').forEach((el) => new IntersectionObserver((es) => el.classList.toggle('is-off', !es[0].isIntersecting)).observe(el));
+
+  // ---------- интро ----------
+  const goLive = () => { const reel = $('ksReel'); if (reel) requestAnimationFrame(() => reel.classList.add('is-live')); };
+  const intro = $('ksIntro');
+  if (!intro) goLive();
+  else {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const root = document.documentElement;
+    const KEYS = ['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', ' '];
+    const stop = (e) => e.preventDefault();
+    const stopKeys = (e) => { if (KEYS.includes(e.key)) e.preventDefault(); };
+    root.classList.add('ks-locked');
+    addEventListener('wheel', stop, { passive: false });
+    addEventListener('touchmove', stop, { passive: false });
+    addEventListener('keydown', stopKeys);
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const t0 = Date.now();
+    const fonts = Promise.race([
+      Promise.all(['800 40px Unbounded', '600 16px Unbounded', '400 16px "Golos Text"', '600 16px "Golos Text"'].map((f) => document.fonts.load(f))),
+      wait(1300),
+    ]).catch(() => {});
+    const done = () => {
+      removeEventListener('wheel', stop); removeEventListener('touchmove', stop); removeEventListener('keydown', stopKeys);
+      root.classList.remove('ks-locked');
+      intro.remove();
+    };
+    (async () => {
+      await Promise.all([fonts, Promise.race([dataReady, wait(2600)])]);
+      await wait(Math.max(0, (calm ? 150 : 1600) - (Date.now() - t0)));       // знак успевает дорисоваться
+      scrollTo(0, 0);
+      goLive();
+      if (calm || !intro.animate) { done(); return; }
+      try { intro.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-112%)' }], { duration: 650, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'forwards' }).onfinish = done; }
+      catch (e) { done(); }
+      setTimeout(() => { if (intro.isConnected) done(); }, 1800);            // запасной путь
+    })();
+  }
+  renderTabs();
+
+  loadSafe().then(STATIC ? () => {} : poll);
+  setInterval(() => { if (data) loadSafe(); }, 60000);
+})();
