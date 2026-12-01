@@ -731,3 +731,14 @@ html { overflow-x: clip; }
 /* пауза ролика останавливает и анимации внутри сцены */
 .ks-clip.is-paused, .ks-clip.is-paused * { animation-play-state: paused !important; }
 .ks-clip { cursor: pointer; }
+
+/* ---- прогресс-«поезд» двигается только transform (без перерасчёта вёрстки на каждый скролл) ---- */
+.ks-prog b { width: 100%; transform-origin: 0 50%; transform: scaleX(0); will-change: transform; }
+.ks-prog i { left: 0; transform: translate3d(0, 0, 0); will-change: transform; }
+
+/* ---- кроссбраузерные исправления ---- */
+.ks-cat[hidden], .ks-panels > [hidden] { display: none !important; }       /* grid/columns перебивали hidden у закрытых разделов */
+html { overflow-x: hidden; overflow-x: clip; }                              /* запасной вариант для Safari до 16 */
+.ks-tabsbar :focus-visible, .ks-top :focus-visible, .ks-band--menu :focus-visible, .ks-foot :focus-visible, .ks-intro :focus-visible { outline-color: var(--orange); }
+.ks-tabs, .ks-tab { -webkit-tap-highlight-color: transparent; }
+button { font-family: inherit; }

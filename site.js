@@ -170,28 +170,6 @@
       const goal = () => Math.max(0, anchorY(el) - $('ksTabs').closest('.ks-tabsbar').offsetHeight - 14);
       glide(goal);
     });
-    let spyQueued = false;
-    addEventListener('scroll', () => {
-      if (spyQueued || Date.now() < lockSpy) return;
-      spyQueued = true;
-      requestAnimationFrame(() => {
-        spyQueued = false;
-        const line = $('ksTabs').closest('.ks-tabsbar').getBoundingClientRect().bottom + 90;      // заголовок блока уже на экране — блок активен
-        // на компьютере меню в две колонки: у соседних разделов верх совпадает — тогда оставляем уже выбранный
-        let cur = '', best = -1e9, ties = [];
-        for (const it of tabItems()) {
-          if (it.id === 'top') continue;
-          const el = document.getElementById(it.id); if (!el) continue;
-          const top = el.getBoundingClientRect().top + parseFloat(getComputedStyle(el).paddingTop);
-          if (top > line) continue;
-          if (top > best + 4) { best = top; ties = [it.id]; } else if (top > best - 4) ties.push(it.id);
-        }
-        cur = ties.includes(activeCat) ? activeCat : (ties[0] || 'top');
-        const end = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
-        if (end && cur === 'top') cur = 'points';
-        if (cur !== activeCat) { activeCat = cur; markTab(); }
-      });
-    }, { passive: true });
   }
 
   function renderPoints() {
@@ -427,20 +405,52 @@
   const pauseIO = new IntersectionObserver((es) => es.forEach((x) => x.target.classList.toggle('is-off', !x.isIntersecting)));
   if ($('ksPoints')) pauseIO.observe($('ksPoints'));
 
-  // ---------- прогресс прокрутки: «поезд» едет по линии в нижней части ленты разделов (поверх контента ничего нет) ----------
+  // ---------- прогресс прокрутки и подсветка разделов ----------
+  // Геометрию (где начинаются блоки, высота ленты и страницы) считаем один раз и при изменении размеров, а на каждом скролле — только арифметика
+  // и transform: чтение размеров и смена переменной на :root на каждый скролл заставляли Safari пересчитывать всю страницу (ползунок лагал).
   {
     const root = document.documentElement;
-    let queued = false;
-    const upd = () => {
-      queued = false;
-      const room = root.scrollHeight - innerHeight;
-      root.style.setProperty('--p', room > 2 ? Math.min(1, Math.max(0, scrollY / room)).toFixed(4) : '0');
+    const bar = document.querySelector('.ks-tabsbar');
+    const prog = document.querySelector('.ks-prog');
+    const fill = prog && prog.querySelector('b'), train = prog && prog.querySelector('i');
+    const geo = { anchors: [], barH: 0, docH: 0, trackW: 0 };
+    let mQueued = false, fQueued = false;
+    const measure = () => {
+      mQueued = false;
+      geo.docH = root.scrollHeight;
+      if (bar) geo.barH = bar.offsetHeight;
+      geo.anchors = tabItems().filter((i) => i.id !== 'top').map((i) => { const el = document.getElementById(i.id); return el ? { id: i.id, y: anchorY(el) } : null; }).filter(Boolean);
+      if (prog) geo.trackW = Math.max(0, prog.clientWidth - 30);
+      markTab(true);
+      frame();
     };
-    const ask = () => { if (!queued) { queued = true; requestAnimationFrame(upd); } };
-    addEventListener('scroll', ask, { passive: true });
-    addEventListener('resize', ask);
-    if ('ResizeObserver' in window) new ResizeObserver(ask).observe(document.body);
-    upd();
+    const askMeasure = () => { if (!mQueued) { mQueued = true; requestAnimationFrame(measure); } };
+    const frame = () => {
+      fQueued = false;
+      const y = scrollY, room = geo.docH - innerHeight;
+      const p = room > 2 ? Math.min(1, Math.max(0, y / room)) : 0;
+      if (train) train.style.transform = `translate3d(${(p * geo.trackW).toFixed(1)}px, 0, 0)`;
+      if (fill) fill.style.transform = `scaleX(${p.toFixed(4)})`;
+      if (!bar || Date.now() < lockSpy) return;
+      // блок активен, когда его верх выше линии «лента + 90 px»; у соседних блоков (меню в две колонки) верх может совпасть — тогда оставляем выбранный
+      const line = y + geo.barH + 90;
+      let best = -1e9, ties = [];
+      for (const a of geo.anchors) {
+        if (a.y > line) continue;
+        if (a.y > best + 4) { best = a.y; ties = [a.id]; } else if (a.y > best - 4) ties.push(a.id);
+      }
+      let cur = ties.includes(activeCat) ? activeCat : (ties[0] || 'top');
+      if (innerHeight + y >= geo.docH - 4 && cur === 'top') cur = 'points';
+      if (cur !== activeCat) { activeCat = cur; markTab(); }
+    };
+    const askFrame = () => { if (!fQueued) { fQueued = true; requestAnimationFrame(frame); } };
+    addEventListener('scroll', askFrame, { passive: true });
+    addEventListener('resize', askMeasure);
+    addEventListener('orientationchange', askMeasure);
+    addEventListener('load', askMeasure);
+    if ('ResizeObserver' in window) new ResizeObserver(askMeasure).observe(document.body);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(askMeasure);
+    measure();
   }
 
   // ---------- отклик на касание: кольцо под пальцем + «прожим» нажатого блока (мыши это не нужно: у неё есть наведение) ----------
