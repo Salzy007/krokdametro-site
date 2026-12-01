@@ -75,16 +75,42 @@
     box.innerHTML =
       '<div class="ks-chips" id="ksChips" role="tablist">' +
         data.categories.map((c) => `<button class="ks-chip2${c.id === activeMenu ? ' is-on' : ''}" type="button" role="tab" data-cat="${esc(c.id)}" aria-selected="${c.id === activeMenu}">${esc(c.title)}</button>`).join('') +
-      '</div>' +
+      '</div><div class="ks-panels">' +
       data.categories.map((c) =>
-        `<div class="ks-cat${c.items.length <= 2 ? ' ks-cat--few' : ''}" data-cat="${esc(c.id)}" role="tabpanel"${c.id === activeMenu ? '' : ' hidden'}>${c.items.map(itemHtml).join('')}</div>`).join('');
+        `<div class="ks-cat${c.items.length <= 2 ? ' ks-cat--few' : ''}" data-cat="${esc(c.id)}" role="tabpanel"${c.id === activeMenu ? '' : ' hidden'}>${c.items.map(itemHtml).join('')}</div>`).join('') +
+      '</div>';
     box.removeAttribute('aria-busy');
   }
+  // Смена раздела: старый плавно гаснет (0.09 с), новый сразу проявляется, высота блока плавно подстраивается — пустого экрана нет.
+  let swapToken = 0;
+  function switchMenu(id) {
+    const box = $('ksMenu');
+    const panels = box.querySelector('.ks-panels');
+    const old = panels.querySelector('.ks-cat:not([hidden])');
+    const next = panels.querySelector(`.ks-cat[data-cat="${CSS.escape(id)}"]`);
+    activeMenu = id;
+    box.querySelectorAll('.ks-chip2').forEach((x) => { const on = x.dataset.cat === id; x.classList.toggle('is-on', on); x.setAttribute('aria-selected', on); });
+    if (!next) return;
+    const my = ++swapToken;                                   // любой новый выбор отменяет ещё не завершённую смену
+    if (next === old) { old.getAnimations().forEach((a) => { if (a.effect && a.effect.target === old && !a.animationName) a.cancel(); }); return; }
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const swap = () => {
+      if (my !== swapToken) return;
+      const h0 = panels.offsetHeight;
+      panels.querySelectorAll('.ks-cat').forEach((x) => { x.hidden = x !== next; });
+      const h1 = panels.offsetHeight;
+      if (calm || !panels.animate || Math.abs(h1 - h0) < 2) return;
+      panels.style.overflow = 'hidden';
+      const a = panels.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.2,1)' });
+      a.onfinish = a.oncancel = () => { panels.style.overflow = ''; };
+    };
+    if (calm || !old || !old.animate) { swap(); return; }
+    const fade = old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 90, easing: 'ease-out', fill: 'forwards' });
+    // после смены сбрасываем «удержание» прозрачности, иначе при возврате к этому разделу он останется невидимым
+    fade.onfinish = () => { swap(); fade.cancel(); };
+  }
   if ($('ksMenu')) $('ksMenu').addEventListener('click', (e) => {
-    const b = e.target.closest('.ks-chip2'); if (!b) return;
-    activeMenu = b.dataset.cat;
-    $('ksMenu').querySelectorAll('.ks-chip2').forEach((x) => { const on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-selected', on); });
-    $('ksMenu').querySelectorAll('.ks-cat').forEach((x) => { x.hidden = x.dataset.cat !== activeMenu; });
+    const b = e.target.closest('.ks-chip2'); if (b) switchMenu(b.dataset.cat);
   });
 
   // Плашки сверху на всей странице: три крупных блока. Подложка едет к активной; активная определяется по прокрутке.
