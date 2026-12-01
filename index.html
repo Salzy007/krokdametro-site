@@ -160,20 +160,30 @@
       <div class="ks-clipbox">
         <div class="ks-clip" id="ksClip" data-s="2" role="img" aria-label="Ролик: заказываешь в боте, получаешь номер, мы готовим, бот пишет «готово», называешь номер у окна и платишь">
           <svg viewBox="0 0 320 240" aria-hidden="true">
+            <!-- фон: линия метро, по которой «едет» ролик -->
+            <g class="ks-bgline"><path d="M-20 218H340" stroke="#F3EEE6" stroke-opacity=".1" stroke-width="3" stroke-dasharray="2 10" stroke-linecap="round"/><circle cx="50" cy="218" r="4" fill="#F4A137" opacity=".4"/><circle cx="160" cy="218" r="4" fill="#F4A137" opacity=".4"/><circle cx="270" cy="218" r="4" fill="#F4A137" opacity=".4"/></g>
+
             <!-- 1. заказ в боте -->
-            <g class="sc sc1">
+            <g class="sc sc1"><g class="ks-ph1">
               <use href="#ksPhone"/>
-              <g fill="#211D1B">
-                <rect x="121" y="62" width="52" height="6" rx="3" opacity=".85"/><rect x="121" y="72" width="36" height="4" rx="2" opacity=".3"/><circle cx="196" cy="68" r="6" fill="#F4A137"/>
-                <rect x="121" y="88" width="52" height="6" rx="3" opacity=".85"/><rect x="121" y="98" width="36" height="4" rx="2" opacity=".3"/><circle cx="196" cy="94" r="6" fill="#F4A137"/>
-                <rect x="121" y="114" width="52" height="6" rx="3" opacity=".85"/><rect x="121" y="124" width="36" height="4" rx="2" opacity=".3"/><circle cx="196" cy="120" r="6" fill="#F4A137"/>
-              </g>
+              <g><rect x="121" y="62" width="50" height="6" rx="3" fill="#211D1B" opacity=".85"/><rect x="121" y="72" width="34" height="4" rx="2" fill="#211D1B" opacity=".3"/><circle cx="196" cy="68" r="6" fill="#F4A137"/><rect x="121" y="88" width="50" height="6" rx="3" fill="#211D1B" opacity=".85"/><rect x="121" y="98" width="34" height="4" rx="2" fill="#211D1B" opacity=".3"/><circle cx="196" cy="94" r="6" fill="#F4A137"/><rect x="121" y="114" width="50" height="6" rx="3" fill="#211D1B" opacity=".85"/><rect x="121" y="124" width="34" height="4" rx="2" fill="#211D1B" opacity=".3"/><circle cx="196" cy="120" r="6" fill="#F4A137"/></g>
               <rect class="ks-rowhi" x="115" y="82" width="90" height="26" rx="7" fill="#F4A137" opacity="0"/>
-              <g class="ks-btnp"><rect x="121" y="176" width="78" height="26" rx="13" fill="#211D1B"/><text x="160" y="192.5" text-anchor="middle" font-family="Unbounded, sans-serif" font-weight="600" font-size="8" fill="#F3EEE6">Заказать</text></g>
+              <g class="ks-chk1"><circle cx="196" cy="94" r="6" fill="#211D1B"/><path d="M193 94l2.2 2.2 3.8-4" stroke="#F4A137" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+              <g class="ks-btnp"><rect class="ks-btnbg" x="121" y="176" width="78" height="26" rx="13" fill="#211D1B"/>
+                <text class="ks-t1" x="160" y="192.5" text-anchor="middle" font-family="Unbounded, sans-serif" font-weight="600" font-size="8" fill="#F3EEE6">Заказать</text>
+                <text class="ks-t2" x="160" y="192.5" text-anchor="middle" font-family="Unbounded, sans-serif" font-weight="600" font-size="8" fill="#211D1B">Принято!</text></g>
+              <circle class="ks-rip ks-rip--a" cx="196" cy="94" r="12" fill="none" stroke="#F4A137" stroke-width="2"/>
+              <circle class="ks-rip ks-rip--b" cx="160" cy="189" r="12" fill="none" stroke="#F4A137" stroke-width="2"/>
               <g class="ks-fing"><circle cx="160" cy="104" r="9" fill="#F4A137"/><circle cx="160" cy="104" r="15" fill="none" stroke="#F4A137" stroke-width="2" opacity=".5"/></g>
-            </g>
+            </g></g>
+
             <!-- 2. номер и время: купон -->
             <g class="sc sc2">
+              <g class="ks-sparks">
+                <circle class="ks-sp" style="--x:-104px;--y:-56px" cx="160" cy="100" r="4" fill="#F4A137"/><circle class="ks-sp" style="--x:104px;--y:-60px" cx="160" cy="100" r="3" fill="#F3EEE6"/>
+                <circle class="ks-sp" style="--x:-120px;--y:20px" cx="160" cy="100" r="3" fill="#F3EEE6"/><circle class="ks-sp" style="--x:118px;--y:26px" cx="160" cy="100" r="4" fill="#F4A137"/>
+                <circle class="ks-sp" style="--x:-70px;--y:-88px" cx="160" cy="100" r="3" fill="#F4A137"/><circle class="ks-sp" style="--x:76px;--y:90px" cx="160" cy="100" r="3" fill="#F3EEE6"/>
+              </g>
               <g class="ks-coupon">
                 <rect x="70" y="36" width="180" height="150" rx="14" fill="#F3EEE6"/>
                 <path d="M70 64V50a14 14 0 0 1 14-14h152a14 14 0 0 1 14 14v14Z" fill="#F4A137"/>
@@ -186,51 +196,71 @@
                 <circle cx="70" cy="160" r="9" fill="#211D1B"/><circle cx="250" cy="160" r="9" fill="#211D1B"/>
               </g>
             </g>
-            <!-- 3. готовим: гриль -->
+
+            <!-- 3. гриль -->
             <g class="sc sc3">
               <rect class="ks-glow" x="66" y="150" width="188" height="5" rx="2.5" fill="#F4A137"/>
               <rect x="58" y="155" width="204" height="30" rx="8" fill="#3A3330"/>
+              <g class="ks-flames" fill="#F4A137">
+                <path class="ks-fl" d="M84 176c-6-8 2-12 0-20 8 6 10 14 0 20Z"/><path class="ks-fl ks-fl--2" d="M124 176c-7-9 3-13 0-22 9 7 11 15 0 22Z" fill="#D8322A"/>
+                <path class="ks-fl ks-fl--3" d="M164 176c-6-8 2-12 0-20 8 6 10 14 0 20Z"/><path class="ks-fl ks-fl--4" d="M204 176c-7-9 3-13 0-22 9 7 11 15 0 22Z" fill="#D8322A"/><path class="ks-fl" d="M240 176c-6-8 2-12 0-20 8 6 10 14 0 20Z"/>
+              </g>
               <path d="M74 163v14M100 163v14M126 163v14M152 163v14M178 163v14M204 163v14M230 163v14M246 163v14" stroke="#211D1B" stroke-width="3" stroke-linecap="round"/>
-              <g class="ks-saus"><rect x="82" y="128" width="72" height="20" rx="10" fill="#C4502F" stroke="#211D1B" stroke-width="3"/><path d="M92 135h46" stroke="#D9684A" stroke-width="3" stroke-linecap="round"/></g>
-              <g class="ks-saus ks-saus--2"><rect x="166" y="128" width="72" height="20" rx="10" fill="#C4502F" stroke="#211D1B" stroke-width="3"/><path d="M176 135h46" stroke="#D9684A" stroke-width="3" stroke-linecap="round"/></g>
+              <g class="ks-saus"><g class="ks-sbody"><rect x="82" y="128" width="72" height="20" rx="10" fill="#C4502F" stroke="#211D1B" stroke-width="3"/><path d="M92 135h46" stroke="#D9684A" stroke-width="3" stroke-linecap="round"/>
+                <g class="ks-marks" stroke="#4A1F14" stroke-width="3" stroke-linecap="round"><path d="M100 131v14M114 131v14M128 131v14M142 131v14"/></g></g></g>
+              <g class="ks-saus ks-saus--2"><g class="ks-sbody"><rect x="166" y="128" width="72" height="20" rx="10" fill="#C4502F" stroke="#211D1B" stroke-width="3"/><path d="M176 135h46" stroke="#D9684A" stroke-width="3" stroke-linecap="round"/>
+                <g class="ks-marks" stroke="#4A1F14" stroke-width="3" stroke-linecap="round"><path d="M184 131v14M198 131v14M212 131v14M226 131v14"/></g></g></g>
               <g stroke="#F3EEE6" stroke-width="3.5" fill="none" stroke-linecap="round">
-                <path class="ks-steam ks-steam--1" d="M110 116c-5-6 5-10 0-16s5-10 0-14"/>
-                <path class="ks-steam ks-steam--2" d="M160 116c-5-6 5-10 0-16s5-10 0-14"/>
-                <path class="ks-steam ks-steam--3" d="M210 116c-5-6 5-10 0-16s5-10 0-14"/>
+                <path class="ks-steam ks-steam--1" d="M110 116c-5-6 5-10 0-16s5-10 0-14"/><path class="ks-steam ks-steam--2" d="M160 116c-5-6 5-10 0-16s5-10 0-14"/><path class="ks-steam ks-steam--3" d="M210 116c-5-6 5-10 0-16s5-10 0-14"/>
               </g>
               <circle class="ks-spark" cx="96" cy="142" r="2.5" fill="#F4A137"/><circle class="ks-spark" style="animation-delay:.25s" cx="150" cy="146" r="2.5" fill="#F4A137"/>
               <circle class="ks-spark" style="animation-delay:.5s" cx="192" cy="140" r="2.5" fill="#F4A137"/><circle class="ks-spark" style="animation-delay:.15s" cx="230" cy="144" r="2.5" fill="#F4A137"/>
             </g>
-            <!-- 4. собираем френч-дог -->
+
+            <!-- 4. упаковка -->
             <g class="sc sc4">
-              <ellipse cx="158" cy="210" rx="84" ry="7" fill="#000" opacity=".28"/>
-              <g class="ks-dogbig"><use href="#ksDogArt" transform="translate(25 50) scale(1.1)"/></g>
+              <ellipse cx="160" cy="206" rx="104" ry="7" fill="#000" opacity=".28"/>
+              <g class="ks-paper"><path d="M46 150h228l12 50H34Z" fill="#C69D6E" stroke="#211D1B" stroke-width="3" stroke-linejoin="round"/><path d="M60 162h200M56 176h208" stroke="#A97F52" stroke-width="2" opacity=".6"/></g>
+              <g stroke="#F3EEE6" stroke-width="3.5" fill="none" stroke-linecap="round" transform="translate(47 14) scale(.98)"><path class="ks-steam ks-steam--1" d="M176 34c-5-6 5-10 0-16s5-10 0-14"/><path class="ks-steam ks-steam--2" d="M194 30c-5-6 5-10 0-16s5-10 0-14"/><path class="ks-steam ks-steam--3" d="M212 34c-5-6 5-10 0-16s5-10 0-14"/></g>
+              <g class="ks-dogbig"><use href="#ksDogArt" transform="translate(47 20) scale(.98)"/></g>
+              <g class="ks-flap"><path d="M42 146h236l8 54H34Z" fill="#B68A5C" stroke="#211D1B" stroke-width="3" stroke-linejoin="round"/><path d="M60 160h200" stroke="#8E6437" stroke-width="2" opacity=".6"/></g>
+              <g class="ks-sticker"><circle cx="160" cy="176" r="20" fill="#F4A137" stroke="#211D1B" stroke-width="3"/><text x="160" y="182" text-anchor="middle" font-family="Unbounded, sans-serif" font-weight="800" font-size="16" fill="#211D1B">27</text></g>
             </g>
+
             <!-- 5. бот пишет «готово» -->
             <g class="sc sc5">
-              <use href="#ksPhone"/>
-              <g class="ks-notif">
-                <rect x="115" y="56" width="90" height="48" rx="9" fill="#211D1B"/>
-                <text x="125" y="70" font-family="Golos Text, sans-serif" font-size="6.5" fill="#F3EEE6" fill-opacity=".6">KrokDaMetro</text>
-                <text x="125" y="85" font-family="Golos Text, sans-serif" font-weight="600" font-size="9" fill="#F3EEE6">Заказ 27 готов</text>
-                <text x="125" y="97" font-family="Golos Text, sans-serif" font-size="7.5" fill="#F4A137">Забирай у окна</text>
+              <g class="ks-waves" fill="none" stroke="#F4A137" stroke-width="3" stroke-linecap="round">
+                <path class="ks-wv" d="M90 90q-12 20 0 40"/><path class="ks-wv ks-wv--2" d="M76 80q-20 30 0 60"/><path class="ks-wv" d="M230 90q12 20 0 40"/><path class="ks-wv ks-wv--2" d="M244 80q20 30 0 60"/>
               </g>
-              <g class="ks-bell"><path d="M160 126c-14 0-20 10-20 24v8l-6 8h52l-6-8v-8c0-14-6-24-20-24Z" fill="#F4A137" stroke="#211D1B" stroke-width="3" stroke-linejoin="round"/><circle cx="160" cy="178" r="6" fill="#F4A137" stroke="#211D1B" stroke-width="3"/></g>
+              <g class="ks-vib"><use href="#ksPhone"/>
+                <g class="ks-notif"><rect x="115" y="56" width="90" height="48" rx="9" fill="#211D1B"/>
+                  <text x="125" y="70" font-family="Golos Text, sans-serif" font-size="6.5" fill="#F3EEE6" fill-opacity=".6">KrokDaMetro</text>
+                  <text x="125" y="85" font-family="Golos Text, sans-serif" font-weight="600" font-size="9" fill="#F3EEE6">Заказ 27 готов</text>
+                  <text x="125" y="97" font-family="Golos Text, sans-serif" font-size="7.5" fill="#F4A137">Забирай у окна</text></g>
+                <g class="ks-bell"><path d="M160 126c-14 0-20 10-20 24v8l-6 8h52l-6-8v-8c0-14-6-24-20-24Z" fill="#F4A137" stroke="#211D1B" stroke-width="3" stroke-linejoin="round"/><circle cx="160" cy="178" r="6" fill="#F4A137" stroke="#211D1B" stroke-width="3"/></g>
+              </g>
             </g>
+
             <!-- 6. окно выдачи -->
             <g class="sc sc6">
-              <path d="M36 44h248l-8 28H44Z" fill="#F4A137"/>
-              <path d="M78 44l-4 28M120 44l-2 28M162 44v28M204 44l2 28M246 44l4 28" stroke="#211D1B" stroke-width="3" opacity=".25"/>
+              <g class="ks-awn"><path d="M36 44h248l-8 28H44Z" fill="#F4A137"/><path d="M78 44l-4 28M120 44l-2 28M162 44v28M204 44l2 28M246 44l4 28" stroke="#211D1B" stroke-width="3" opacity=".25"/></g>
               <rect x="44" y="72" width="232" height="82" fill="#3A3330"/>
               <rect x="92" y="82" width="136" height="62" rx="6" fill="#14110F"/>
-              <circle cx="160" cy="112" r="11" fill="#E8B98A"/><path d="M149 108a11 11 0 0 1 22 0Z" fill="#F4A137"/><path d="M140 144a20 20 0 0 1 40 0Z" fill="#F3EEE6"/>
+              <g class="ks-cash"><circle cx="160" cy="112" r="11" fill="#E8B98A"/><path d="M149 108a11 11 0 0 1 22 0Z" fill="#F4A137"/><path d="M140 144a20 20 0 0 1 40 0Z" fill="#F3EEE6"/></g>
               <rect x="30" y="154" width="260" height="12" rx="3" fill="#C69D6E"/>
               <rect x="238" y="136" width="30" height="18" rx="3" fill="#211D1B" stroke="#F3EEE6" stroke-width="1.5"/><rect x="242" y="139" width="22" height="7" rx="1.5" fill="#F4A137"/>
               <path class="ks-chk" d="M247 142.5l3 3 6-6" stroke="#211D1B" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              <g class="ks-nfc" fill="none" stroke="#F4A137" stroke-width="2" stroke-linecap="round"><path class="ks-nf" d="M232 130q-6 6 0 12"/><path class="ks-nf ks-nf--2" d="M226 126q-10 10 0 20"/><path class="ks-nf ks-nf--3" d="M220 122q-14 14 0 28"/></g>
               <g class="ks-bag2"><path d="M138 130h26l3 24h-32Z" fill="#C69D6E" stroke="#211D1B" stroke-width="2.5" stroke-linejoin="round"/><use href="#ksDogArt" transform="translate(139 121) scale(.15)"/></g>
+              <circle class="ks-hand" cx="168" cy="134" r="6" fill="#E8B98A"/>
               <g class="ks-cust"><circle cx="76" cy="172" r="12" fill="#E8B98A"/><path d="M52 240V206a24 24 0 0 1 48 0v34Z" fill="#A97F52"/></g>
               <g class="ks-bubble"><rect x="36" y="94" width="76" height="30" rx="10" fill="#F3EEE6"/><path d="M62 124l-4 12 16-12Z" fill="#F3EEE6"/><text x="74" y="113" text-anchor="middle" font-family="Unbounded, sans-serif" font-weight="800" font-size="9" fill="#211D1B">Номер 27</text></g>
+              <g class="ks-stars" fill="#F4A137"><path class="ks-star" d="M84 112l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/><path class="ks-star ks-star--2" d="M102 124l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6Z"/><path class="ks-star ks-star--3" d="M70 126l1.4 3.6 3.6 1.4-3.6 1.4-1.4 3.6-1.4-3.6-3.6-1.4 3.6-1.4Z"/></g>
             </g>
+
+            <!-- переход между сценами: оранжевая полоса «проезжает» как поезд -->
+            <g class="ks-wipe"><rect x="340" y="-20" width="70" height="280" fill="#F4A137"/><rect x="418" y="-20" width="18" height="280" fill="#F3EEE6" opacity=".9"/><rect x="444" y="-20" width="8" height="280" fill="#F4A137"/></g>
+            <g class="ks-dots" fill="#F3EEE6"><circle cx="130" cy="232" r="2.5"/><circle cx="142" cy="232" r="2.5"/><circle cx="154" cy="232" r="2.5"/><circle cx="166" cy="232" r="2.5"/><circle cx="178" cy="232" r="2.5"/><circle cx="190" cy="232" r="2.5"/></g>
           </svg>
         </div>
         <div class="ks-clip__bar">

@@ -254,69 +254,106 @@
 
   // ---------- ролик «Как это работает» ----------
   // Шесть сцен идут по таймеру, CSS анимирует по data-s. Звук синтезируется в браузере (WebAudio), включается кнопкой.
+  // d кратно доле (231 мс ≈ 130 ударов в минуту), чтобы ритм не «спотыкался» на стыках сцен
+  const BEAT = 231;
   const STEPS = [
-    { s: 1, g: 1, d: 3300, snd: [['tap', 1050], ['tap', 2250]] },
-    { s: 2, g: 2, d: 2800, snd: [['ding', 150]] },
-    { s: 3, g: 3, d: 2700, snd: [['sizzle', 0]] },
-    { s: 4, g: 3, d: 2400, snd: [['thunk', 330], ['squirt', 900]] },
-    { s: 5, g: 4, d: 2700, snd: [['bell', 300], ['bell', 950]] },
-    { s: 6, g: 5, d: 5600, snd: [['tap', 400], ['rustle', 1900], ['coin', 2650]] },
+    { s: 1, g: 1, d: BEAT * 14, snd: [['swipe', 220], ['tap', 1000], ['tok', 1010], ['swipe', 1650], ['tap', 2180], ['click', 2200], ['tok2', 2330]] },
+    { s: 2, g: 2, d: BEAT * 12, snd: [['printer', 60], ['tear', 760], ['pop', 820], ['glint', 900]] },
+    { s: 3, g: 3, d: BEAT * 12, snd: [['sizzle', 0], ['chop', 280], ['flip', 1250], ['clang', 1900]] },
+    { s: 4, g: 3, d: BEAT * 10, snd: [['crinkle', 100], ['thump', 420], ['squish', 440], ['crinkle', 1000], ['stamp', 1480]] },
+    { s: 5, g: 4, d: BEAT * 12, snd: [['buzz', 260], ['bell', 520], ['bell', 1180]] },
+    { s: 6, g: 5, d: BEAT * 24, snd: [['knock', 350], ['whoosh', 1050], ['rustle', 1900], ['pos', 2650], ['coin', 3150], ['crunch', 3800]] },
   ];
   const clip = $('ksClip');
-  let idx = 0, tStep = 0, cues = [], userPaused = false, inView = false, ctx = null, soundOn = false, playing = false;
+  let idx = 0, tStep = 0, cues = [], userPaused = false, inView = false, ctx = null, bus = null, soundOn = false, playing = false;
 
+  // Звук собирается из «бытовых» шумов и ударов, а не из чистых тонов: каждый звук чуть отличается по высоте и громкости (живее, чем одинаковые сэмплы),
+  // всё идёт через общий компрессор и короткое эхо «кухни», под сцены тихо подложен ритм (шейкер, глухой удар, обод).
   function audio() {
-    if (!ctx) { try { ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ctx = null; } }
+    if (!ctx) {
+      try {
+        const c = ctx = new (window.AudioContext || window.webkitAudioContext)();
+        bus = c.createGain(); bus.gain.value = 0.9;
+        const comp = c.createDynamicsCompressor(); comp.threshold.value = -20; comp.ratio.value = 3.5; comp.attack.value = 0.003; comp.release.value = 0.15;
+        const dl = c.createDelay(0.3); dl.delayTime.value = 0.085;
+        const fb = c.createGain(); fb.gain.value = 0.24;
+        const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+        const wet = c.createGain(); wet.gain.value = 0.17;
+        bus.connect(comp); bus.connect(dl); dl.connect(lp); lp.connect(fb); fb.connect(dl); lp.connect(wet); wet.connect(comp); comp.connect(c.destination);
+      } catch (e) { ctx = null; bus = null; }
+    }
     if (ctx && ctx.state === 'suspended') ctx.resume();
     return ctx;
   }
+  const hz = (f) => f * (1 + (Math.random() - 0.5) * 0.07);
+  const vv = (v) => v * (0.82 + Math.random() * 0.36);
   function tone(f, dur, type, vol, at = 0, f2 = null) {
     const c = ctx; if (!c) return;
-    const o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + at;
-    o.type = type; o.frequency.setValueAtTime(f, t0);
-    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + dur);
-    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + dur + 0.05);
+    const o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + at, v = vv(vol);
+    o.type = type; o.frequency.setValueAtTime(hz(f), t0);
+    if (f2) o.frequency.exponentialRampToValueAtTime(hz(f2), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(bus); o.start(t0); o.stop(t0 + dur + 0.05);
   }
-  function noise(dur, hp, vol, at = 0) {
-    const c = ctx; if (!c) return;
-    const n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t0 = c.currentTime + at;
-    s.buffer = buf; f.type = 'highpass'; f.frequency.value = hp;
-    g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.08); g.gain.linearRampToValueAtTime(vol * 0.6, t0 + dur - 0.3); g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
-    s.connect(f).connect(g).connect(c.destination); s.start(t0);
-  }
-  // Шум через фильтр с огибающей: стуки, шорох, шипение — «бытовые» звуки без пищалок и чистых синусов
+  // шум через фильтр с огибающей: стуки, шорох, шипение, всплески
   function nz(dur, type, freq, q, vol, at = 0, freq2 = null) {
     const c = ctx; if (!c) return;
     const n = Math.max(1, Math.floor(c.sampleRate * dur)), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t0 = c.currentTime + at;
-    s.buffer = buf; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(freq, t0);
-    if (freq2) f.frequency.exponentialRampToValueAtTime(freq2, t0 + dur);
-    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + Math.min(0.012, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    s.connect(f).connect(g).connect(c.destination); s.start(t0);
+    const s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), t0 = c.currentTime + at, v = vv(vol);
+    s.buffer = buf; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(hz(freq), t0);
+    if (freq2) f.frequency.exponentialRampToValueAtTime(hz(freq2), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + Math.min(0.012, dur / 3)); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    s.connect(f).connect(g).connect(bus); s.start(t0);
   }
   // металлический звон: неточные обертоны, мгновенная атака, у каждого свой спад
   function ring(base, vol, decay) {
     [[1, 1, 1], [2.32, .55, .7], [3.86, .35, .5], [5.4, .2, .35]].forEach(([r, a, k]) => tone(base * r, decay * k, 'sine', vol * a));
   }
+  const knockAt = (at, acc = 1) => { tone(250, 0.07, 'sine', 0.2 * acc, at, 130); nz(0.045, 'lowpass', 950, 0.8, 0.3 * acc, at); };
   const SOUNDS = {
-    tap() { tone(170, 0.07, 'sine', 0.22, 0, 90); nz(0.05, 'lowpass', 1100, 0.7, 0.35); },                       // глухой стук пальца
-    ding() { nz(0.09, 'bandpass', 1500, 1.3, 0.22); tone(430, 0.1, 'sine', 0.12, 0, 210); },                    // «пуф» вылетающего талона
-    sizzle() {                                                                                                // гриль: ровный шорох + россыпь трескающихся брызг
+    // 1. заказ
+    swipe() { nz(0.24, 'bandpass', 500, 1, 0.07, 0, 2800); },
+    tap() { tone(185, 0.08, 'sine', 0.22, 0, 95); nz(0.05, 'lowpass', 1200, 0.7, 0.32); },
+    tok() { tone(640, 0.09, 'triangle', 0.15, 0, 390); nz(0.03, 'bandpass', 2400, 2, 0.16); },
+    tok2() { tone(820, 0.11, 'triangle', 0.15, 0, 500); nz(0.03, 'bandpass', 2900, 2, 0.18); },
+    click() { nz(0.012, 'highpass', 3500, 0.8, 0.28); nz(0.025, 'lowpass', 900, 0.7, 0.2, 0.012); },
+    // 2. купон: принтер с трещоткой, отрыв, «пуф»
+    printer() { nz(0.8, 'lowpass', 220, 0.7, 0.05); for (let i = 0; i < 17; i++) nz(0.02, 'bandpass', 2100 + i * 70, 2.5, 0.1, i * 0.042); },
+    tear() { nz(0.15, 'bandpass', 3200, 0.8, 0.17, 0, 900); },
+    pop() { nz(0.09, 'bandpass', 1500, 1.3, 0.22); tone(430, 0.1, 'sine', 0.12, 0, 210); },
+    glint() { for (let i = 0; i < 4; i++) tone(3000 + Math.random() * 1600, 0.05, 'sine', 0.02, i * 0.05); },
+    // 3. гриль
+    sizzle() {
       nz(2.6, 'highpass', 5200, 0.5, 0.03);
       nz(2.6, 'bandpass', 450, 0.8, 0.05);
-      for (let i = 0; i < 34; i++) nz(0.012 + Math.random() * 0.03, 'bandpass', 2500 + Math.random() * 4500, 1.5, 0.07 + Math.random() * 0.1, 0.05 + Math.random() * 2.4);
+      for (let i = 0; i < 38; i++) nz(0.012 + Math.random() * 0.03, 'bandpass', 2500 + Math.random() * 4500, 1.5, 0.07 + Math.random() * 0.1, 0.05 + Math.random() * 2.4);
     },
-    thunk() { tone(95, 0.13, 'sine', 0.3, 0, 52); nz(0.07, 'lowpass', 650, 0.7, 0.28); },                       // булка на тарелку
-    squirt() { nz(0.32, 'bandpass', 1500, 1.2, 0.09, 0, 500); },                                                // соус
-    bell() { nz(0.012, 'highpass', 4000, 0.7, 0.2); ring(2350, 0.09, 1.5); },                                   // настольный звонок «дзинь»
-    rustle() { [0, 0.09, 0.2, 0.31].forEach((d) => nz(0.14, 'bandpass', 2600 + Math.random() * 900, 0.7, 0.08, d)); },   // шорох бумажного пакета
-    coin() { ring(3100, 0.05, 0.35); tone(120, 0.08, 'sine', 0.18, 0, 70); nz(0.03, 'highpass', 5000, 0.7, 0.12); },   // мелочь и закрывшийся ящик
+    chop() { [0, 0.22, 0.44, 0.66].forEach((d, i) => knockAt(d + (Math.random() - 0.5) * 0.015, i === 3 ? 1.25 : 1)); },
+    flip() { nz(0.18, 'bandpass', 700, 1, 0.1, 0, 2000); tone(115, 0.1, 'sine', 0.25, 0.2, 60); nz(0.06, 'lowpass', 500, 0.7, 0.25, 0.2); },
+    clang() { nz(0.01, 'highpass', 3000, 0.7, 0.15); ring(1180, 0.07, 0.5); },
+    // 4. упаковка
+    crinkle() { for (let i = 0; i < 7; i++) nz(0.03 + Math.random() * 0.03, 'bandpass', 3000 + Math.random() * 2500, 1.2, 0.08 + Math.random() * 0.08, i * 0.05 + Math.random() * 0.02); },
+    thump() { tone(72, 0.2, 'sine', 0.4, 0, 45); nz(0.08, 'lowpass', 500, 0.7, 0.3); },
+    squish() { nz(0.26, 'bandpass', 900, 1.4, 0.12, 0, 300); },
+    stamp() { nz(0.02, 'highpass', 3000, 0.7, 0.3); tone(160, 0.1, 'sine', 0.3, 0.01, 80); },
+    // 5. уведомление
+    buzz() { for (let i = 0; i < 3; i++) { tone(155, 0.11, 'sine', 0.17, i * 0.17); nz(0.11, 'lowpass', 400, 0.7, 0.1, i * 0.17); } },
+    bell() { nz(0.012, 'highpass', 4000, 0.7, 0.2); ring(2350, 0.09, 1.5); },
+    // 6. выдача
+    knock() { knockAt(0, 0.9); knockAt(0.13, 1.1); },
+    whoosh() { nz(0.36, 'bandpass', 400, 0.9, 0.09, 0, 2200); },
+    rustle() { [0, 0.09, 0.2, 0.31].forEach((d) => nz(0.14, 'bandpass', 2600 + Math.random() * 900, 0.7, 0.08, d)); },
+    pos() { tone(1480, 0.07, 'sine', 0.05); tone(1480, 0.07, 'sine', 0.05, 0.1); },
+    coin() { ring(3100, 0.05, 0.35); tone(120, 0.08, 'sine', 0.18, 0, 70); nz(0.03, 'highpass', 5000, 0.7, 0.12); },
+    crunch() { for (let i = 0; i < 6; i++) nz(0.025 + Math.random() * 0.02, 'bandpass', 1800 + Math.random() * 2500, 1.1, 0.14, i * 0.045 + Math.random() * 0.02); tone(140, 0.06, 'sine', 0.12, 0, 90); },
   };
-
+  // тихий ритм под сценами: шейкер на каждую долю, глухой удар на сильные, обод на слабые; тайминг и сила чуть «плавают»
+  function groove(n) {
+    nz(0.035, 'highpass', 7500, 0.6, n % 2 ? 0.018 : 0.034);
+    if (n % 4 === 0) tone(108, 0.13, 'sine', 0.1, 0, 46);
+    if (n % 8 === 6) { nz(0.04, 'bandpass', 1900, 1.2, 0.05); tone(420, 0.04, 'triangle', 0.03); }
+  }
 
   // Пауза настоящая: замирают и таймер шагов, и CSS-анимации сцены (класс is-paused), и звук. «Играть» продолжает с того же места.
   let stepAt = 0, elapsed = 0;
@@ -326,9 +363,27 @@
     const st = STEPS[idx];
     stepAt = Date.now() - from;
     tStep = setTimeout(tick, Math.max(0, st.d - from));
-    if (soundOn && ctx) st.snd.forEach(([n, ms]) => { if (ms >= from) cues.push(setTimeout(() => SOUNDS[n](), ms - from)); });
+    if (soundOn && ctx) {
+      st.snd.forEach(([n, ms]) => { if (ms >= from) cues.push(setTimeout(() => SOUNDS[n](), ms - from)); });
+      for (let k = 0, i = 0; k < st.d; k += BEAT, i++) if (k >= from) cues.push(setTimeout(() => groove(i), k - from + (Math.random() - 0.5) * 12));
+    }
   }
-  function show(i) { idx = i; elapsed = 0; clip.dataset.s = STEPS[i].s; mark(); schedule(0); }
+  // Смена сцены: старая уезжает влево, новая въезжает справа, поверх проезжает оранжевая полоса
+  let outTimer = 0;
+  function setScene(s, animate) {
+    const next = clip.querySelector('.sc' + s), prev = clip.querySelector('.sc.is-on');
+    clip.dataset.s = s;
+    if (next === prev) return;
+    clearTimeout(outTimer);
+    clip.querySelectorAll('.sc.is-out').forEach((x) => x.classList.remove('is-out'));
+    if (prev) { prev.classList.remove('is-on'); if (animate) prev.classList.add('is-out'); }
+    if (next) next.classList.add('is-on');
+    if (animate) {
+      clip.classList.remove('is-wipe'); void clip.offsetWidth; clip.classList.add('is-wipe');
+      outTimer = setTimeout(() => { clip.querySelectorAll('.sc.is-out').forEach((x) => x.classList.remove('is-out')); clip.classList.remove('is-wipe'); }, 700);
+    }
+  }
+  function show(i) { idx = i; elapsed = 0; setScene(STEPS[i].s, true); mark(); schedule(0); }
   function tick() { show((idx + 1) % STEPS.length); }
   function run() {
     if (playing) return;
@@ -351,11 +406,11 @@
     $('ksPlay').textContent = userPaused ? 'Играть' : 'Пауза';
     if (userPaused) halt(); else if (inView) run();
   }
-  function restartAt(i) { halt(); idx = i; elapsed = 0; clip.dataset.s = ''; if (!userPaused && inView) run(); else { clip.dataset.s = STEPS[i].s; mark(); clip.classList.add('is-paused'); } }
+  function restartAt(i) { halt(); idx = i; elapsed = 0; if (!userPaused && inView) { clip.dataset.s = ''; void clip.offsetWidth; run(); } else { setScene(STEPS[i].s, true); mark(); clip.classList.add('is-paused'); } }
 
   if (clip) {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) { userPaused = true; idx = 1; $('ksPlay').textContent = 'Играть'; clip.dataset.s = STEPS[1].s; mark(); }
+    if (reduce) { userPaused = true; idx = 1; $('ksPlay').textContent = 'Играть'; setScene(STEPS[1].s, false); mark(); }
     new IntersectionObserver((es) => { inView = es[0].isIntersecting; sync(); }, { threshold: 0.4 }).observe(clip);
     document.addEventListener('visibilitychange', sync);
     $('ksPlay').addEventListener('click', toggle);
@@ -372,7 +427,7 @@
       const l = e.target.closest('.ks-how__line'); if (!l) return;
       restartAt(STEPS.findIndex((s) => s.g === +l.dataset.g));
     });
-    if (!reduce) { clip.dataset.s = STEPS[0].s; mark(); }
+    if (!reduce) { setScene(STEPS[0].s, false); mark(); }
   }
 
   const up = $('ksUp');
