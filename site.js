@@ -340,47 +340,61 @@
   };
 
 
-  function show(i) {
-    idx = i;
-    const st = STEPS[i];
-    clip.dataset.s = st.s;
-    document.querySelectorAll('#ksSteps .ks-how__line').forEach((l) => l.classList.toggle('is-on', +l.dataset.g === st.g));
-    cues.forEach(clearTimeout); cues = [];
-    if (soundOn && ctx && playing) st.snd.forEach(([n, ms]) => cues.push(setTimeout(() => SOUNDS[n](), ms)));
+  // Пауза настоящая: замирают и таймер шагов, и CSS-анимации сцены (класс is-paused), и звук. «Играть» продолжает с того же места.
+  let stepAt = 0, elapsed = 0;
+  const mark = () => { const st = STEPS[idx]; document.querySelectorAll('#ksSteps .ks-how__line').forEach((l) => l.classList.toggle('is-on', +l.dataset.g === st.g)); };
+  function schedule(from) {                       // таймер шага и звуки с момента from (мс от начала шага)
+    clearTimeout(tStep); cues.forEach(clearTimeout); cues = [];
+    const st = STEPS[idx];
+    stepAt = Date.now() - from;
+    tStep = setTimeout(tick, Math.max(0, st.d - from));
+    if (soundOn && ctx) st.snd.forEach(([n, ms]) => { if (ms >= from) cues.push(setTimeout(() => SOUNDS[n](), ms - from)); });
   }
-  function tick() { show((idx + 1) % STEPS.length); tStep = setTimeout(tick, STEPS[idx].d); }
+  function show(i) { idx = i; elapsed = 0; clip.dataset.s = STEPS[i].s; mark(); schedule(0); }
+  function tick() { show((idx + 1) % STEPS.length); }
   function run() {
     if (playing) return;
-    playing = true; show(idx); clearTimeout(tStep); tStep = setTimeout(tick, STEPS[idx].d);
+    playing = true;
+    clip.classList.remove('is-paused');
     $('ksPlay').textContent = 'Пауза';
+    if (clip.dataset.s === String(STEPS[idx].s) && elapsed > 0) { mark(); schedule(elapsed); }     // продолжаем с места паузы
+    else show(idx);
   }
-  function halt() { playing = false; clearTimeout(tStep); cues.forEach(clearTimeout); cues = []; }
+  function halt() {
+    if (!playing) return;
+    playing = false;
+    elapsed = Date.now() - stepAt;
+    clearTimeout(tStep); cues.forEach(clearTimeout); cues = [];
+    clip.classList.add('is-paused');
+  }
   function sync() { if (inView && !userPaused && !document.hidden) run(); else halt(); }
+  function toggle() {
+    userPaused = !userPaused;
+    $('ksPlay').textContent = userPaused ? 'Играть' : 'Пауза';
+    if (userPaused) halt(); else if (inView) run();
+  }
+  function restartAt(i) { halt(); idx = i; elapsed = 0; clip.dataset.s = ''; if (!userPaused && inView) run(); else { clip.dataset.s = STEPS[i].s; mark(); clip.classList.add('is-paused'); } }
 
   if (clip) {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) { userPaused = true; idx = 1; $('ksPlay').textContent = 'Играть'; }
+    if (reduce) { userPaused = true; idx = 1; $('ksPlay').textContent = 'Играть'; clip.dataset.s = STEPS[1].s; mark(); }
     new IntersectionObserver((es) => { inView = es[0].isIntersecting; sync(); }, { threshold: 0.4 }).observe(clip);
     document.addEventListener('visibilitychange', sync);
-    $('ksPlay').addEventListener('click', () => {
-      userPaused = !userPaused;
-      $('ksPlay').textContent = userPaused ? 'Играть' : 'Пауза';
-      halt(); if (!userPaused && inView) run();
-    });
+    $('ksPlay').addEventListener('click', toggle);
+    clip.addEventListener('click', toggle);                        // нажатие на сам ролик тоже ставит на паузу и снимает с неё
     $('ksSound').addEventListener('click', () => {
       soundOn = !soundOn;
       if (soundOn) audio();
       $('ksSound').setAttribute('aria-pressed', soundOn);
       $('ksSound').textContent = soundOn ? 'Звук включён' : 'Включить звук';
-      if (soundOn) { userPaused = false; halt(); idx = 0; run(); }      // с начала, чтобы звук совпал с кадрами
+      if (soundOn) { userPaused = false; $('ksPlay').textContent = 'Пауза'; restartAt(0); }      // с начала, чтобы звук совпал с кадрами
       else { cues.forEach(clearTimeout); cues = []; }
     });
     $('ksSteps').addEventListener('click', (e) => {
       const l = e.target.closest('.ks-how__line'); if (!l) return;
-      const to = STEPS.findIndex((s) => s.g === +l.dataset.g);
-      halt(); idx = to; if (!userPaused && inView) run(); else show(to);
+      restartAt(STEPS.findIndex((s) => s.g === +l.dataset.g));
     });
-    show(idx);
+    if (!reduce) { clip.dataset.s = STEPS[0].s; mark(); }
   }
 
   const up = $('ksUp');

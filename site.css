@@ -727,3 +727,7 @@ html { overflow-x: clip; }
 .ks-menu.is-in .ks-cat:not([hidden]) .ks-sizecard:nth-child(2) { animation-delay: .1s; }
 .ks-menu.is-in .ks-cat:not([hidden]) .ks-tags { animation: ksRise .3s .1s both; }
 @keyframes ksTilt { from { opacity: 0; transform: translateY(18px) rotate(-6deg); } to { opacity: 1; transform: rotate(-1.5deg); } }
+
+/* пауза ролика останавливает и анимации внутри сцены */
+.ks-clip.is-paused, .ks-clip.is-paused * { animation-play-state: paused !important; }
+.ks-clip { cursor: pointer; }
