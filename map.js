@@ -12,19 +12,6 @@
   }
   function addScript(src, cb) { const s = document.createElement('script'); s.src = src; s.onload = cb; s.onerror = fail; document.head.appendChild(s); }
 
-  function addLink(pts) {
-    const side = document.querySelector('.ks-contacts');
-    if (!side || side.querySelector('.ks-contacts__map')) return;
-    const lats = pts.map((p) => p.lat), lons = pts.map((p) => p.lon);
-    const ll = `${(Math.round((Math.min(...lons) + Math.max(...lons)) / 2 * 1e5) / 1e5)},${(Math.round((Math.min(...lats) + Math.max(...lats)) / 2 * 1e5) / 1e5)}`;
-    const a = document.createElement('a');
-    a.className = 'ks-contacts__row ks-contacts__map';
-    a.href = `https://yandex.ru/maps/?ll=${ll}&z=11&l=map&pt=${pts.map((p) => `${p.lon},${p.lat},pm2dkm`).join('~')}`;
-    a.target = '_blank'; a.rel = 'noopener';
-    a.innerHTML = '<b>Яндекс.Карты</b><span>все наши точки на одной карте</span>';
-    side.insertBefore(a, side.querySelector('.ks-contacts__p'));
-  }
-
   function build(points) {
     const L = window.L;
     const pts = points.filter((p) => typeof p.lat === 'number' && typeof p.lon === 'number');
@@ -58,7 +45,6 @@
       b.addEventListener('click', () => { map.dragging.enable(); map.touchZoom.enable(); b.remove(); });
       box.appendChild(b);
     }
-    addLink(pts);
     setTimeout(() => map.invalidateSize(), 250);
   }
 
