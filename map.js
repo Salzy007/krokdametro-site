@@ -51,7 +51,7 @@
   function start() {
     if (started) return; started = true;
     const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
-    fetch('site-data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
+    fetch(document.documentElement.hasAttribute('data-static') ? 'site-data.json' : '/api/site', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
       addScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js', () => build(d.points || []));
     }).catch(fail);
   }
