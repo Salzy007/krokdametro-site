@@ -836,3 +836,6 @@ button { font-family: inherit; }
 .ks-map iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .ks-map iframe.is-locked { pointer-events: none; }
 .ks-map__lock { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); font: 600 14px/1 var(--body); cursor: pointer; z-index: 2; white-space: nowrap; }
+
+.ks-pin { display: block; width: 28px; height: 28px; margin: -14px 0 0 -14px; border: 4px solid var(--orange); border-radius: 50%; background: var(--paper); box-shadow: 0 2px 6px rgba(33, 29, 27, .35); }
+.ks-pin--metro { background: var(--ink); }
