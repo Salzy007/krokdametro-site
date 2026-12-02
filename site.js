@@ -200,6 +200,7 @@
       const closed = !p.open;
       const addr = p.address && p.address !== p.title ? p.address : '';
       return `<li class="ks-pt${p.metro ? ' ks-pt--metro' : ''}${closed ? ' is-closed' : ''}">
+        <i class="ks-pt__ln" aria-hidden="true"></i>
         <div class="ks-pt__main">
           <p class="ks-pt__title">${esc(p.metro ? 'м. ' + p.title : p.title)}</p>
           ${addr ? `<p class="ks-pt__addr">${esc(addr)}</p>` : ''}

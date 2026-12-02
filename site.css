@@ -877,3 +877,20 @@ html.is-scrolling .ks-reel__float,
 html.is-scrolling .ks-steam,
 html.is-scrolling .ks-dogcard__dog,
 html.is-scrolling .ks-pt::after { animation-play-state: paused !important; }
+
+/* Линия таймлайна рисуется отрезками от точки до следующей точки и кончается на последней (раньше торчал хвост ниже неё). */
+.ks-points::before { display: none; }
+.ks-pt__ln { position: absolute; left: -35px; top: 36px; bottom: -36px; width: 6px; border-radius: 3px; background: var(--orange); z-index: 0; }
+.ks-pt:last-child .ks-pt__ln { display: none; }
+.ks-pt::before, .ks-pt::after { z-index: 1; }
+.ks-pt.is-closed .ks-pt__ln { background: var(--orange); }
+@media (min-width: 900px) { .ks-pt__ln { top: 40px; bottom: -40px; } }
+
+/* Карта: на всю ширину блока, рамка как у соседних карточек, углы обрезают плитки и в Safari. */
+.ks-pointsbox .ks-mapbox { grid-column: 1 / -1; }
+.ks-map { border-width: 2px; border-radius: 20px; isolation: isolate; -webkit-mask-image: -webkit-radial-gradient(white, black); mask-image: radial-gradient(white, black); background: #E9E2D4; }
+.ks-map .leaflet-control-zoom { border-width: 2px; }
+.ks-map.leaflet-container .leaflet-bar { border: 2px solid var(--ink); border-radius: 12px; box-shadow: none; background-clip: border-box; overflow: hidden; }
+.ks-map.leaflet-container .leaflet-bar a { background: var(--paper); color: var(--ink); border-bottom: 0; }
+.ks-map.leaflet-container .leaflet-bar a + a { border-top: 2px solid var(--ink); }
+.ks-map.leaflet-container .leaflet-bar a:hover { background: var(--orange); }
