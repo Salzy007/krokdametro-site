@@ -182,6 +182,7 @@
           <p class="ks-pt__title">${esc(p.metro ? 'м. ' + p.title : p.title)}</p>
           ${addr ? `<p class="ks-pt__addr">${esc(addr)}</p>` : ''}
           ${p.hours ? `<p class="ks-pt__hours">${esc(p.hours)}</p>` : ''}
+          ${typeof p.lat === 'number' ? `<a class="ks-pt__go" href="https://yandex.by/maps/?rtext=~${p.lat},${p.lon}&rtt=pd" target="_blank" rel="noopener" aria-label="Маршрут до точки ${esc(p.title)}">Маршрут</a>` : ''}
         </div>
         ${STATIC ? '' : `<div class="ks-pt__wait">
           <span class="ks-pt__eta">${closed ? 'закрыто' : `~${p.eta} мин`}</span>
