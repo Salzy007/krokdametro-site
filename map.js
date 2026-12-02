@@ -1,16 +1,55 @@
-// Блок «Все точки на карте»: вместо встроенного виджета (реклама, нестабильная загрузка) — кнопка в Яндекс.Карты со всеми точками.
+// Карта точек: виджет Яндекс.Карт (без ключа) со всеми точками + ссылка «Открыть в Яндекс.Картах». Координаты — из site-data.json.
 (function () {
   const box = document.getElementById('ksMap');
   if (!box) return;
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  fetch('site-data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
-    const pts = (d.points || []).filter((p) => typeof p.lat === 'number' && typeof p.lon === 'number');
-    if (!pts.length) return;
-    const url = `https://yandex.by/maps/?l=map&z=11&pt=${pts.map((p) => `${p.lon},${p.lat}`).join('~')}`;
-    box.classList.add('ks-map--card');
-    box.removeAttribute('role');
-    box.innerHTML = `<p class="ks-map__t">Все точки на карте</p>
-      <p class="ks-map__s">${pts.length} точки у метро Минска. Откроется в Яндекс.Картах: можно построить маршрут и посмотреть, как дойти.</p>
-      <a class="ks-btn ks-btn--ink ks-cta ks-cta--big" href="${url}" target="_blank" rel="noopener">Открыть карту</a>`;
-  }).catch(() => {});
+  let started = false;
+  const fmt = (n) => (Math.round(n * 1e5) / 1e5).toString();
+
+  function fail() {
+    box.classList.add('is-fail');
+    box.innerHTML = '<p class="ks-map__fail">Карта не загрузилась. Маршрут к каждой точке — кнопкой «Маршрут» в списке выше.</p>';
+  }
+
+  function build(points) {
+    const pts = points.filter((p) => typeof p.lat === 'number' && typeof p.lon === 'number');
+    if (!pts.length) return fail();
+    const lats = pts.map((p) => p.lat), lons = pts.map((p) => p.lon);
+    const ll = `${fmt((Math.min(...lons) + Math.max(...lons)) / 2)},${fmt((Math.min(...lats) + Math.max(...lats)) / 2)}`;
+    const z = box.clientWidth >= 420 ? 11 : 10;
+    const marks = pts.map((p) => `${p.lon},${p.lat},${p.open ? (p.metro ? 'pm2dkm' : 'pm2orm') : 'pm2grm'}`).join('~');
+    const f = document.createElement('iframe');
+    f.src = `https://yandex.ru/map-widget/v1/?ll=${ll}&z=${z}&pt=${marks}&l=map&lang=ru_RU`;
+    f.title = 'Карта точек KrokDaMetro';
+    f.loading = 'lazy';
+    f.setAttribute('frameborder', '0');
+    box.appendChild(f);
+    // На телефоне карта не перехватывает прокрутку страницы, пока по ней не нажали.
+    if (matchMedia('(hover: none)').matches) {
+      f.classList.add('is-locked');
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'ks-map__lock'; b.textContent = 'Нажмите, чтобы двигать карту';
+      b.addEventListener('click', () => { f.classList.remove('is-locked'); b.remove(); });
+      box.appendChild(b);
+    }
+    // Запасная ссылка: все точки в самих Яндекс.Картах.
+    const side = document.querySelector('.ks-contacts');
+    if (side && !side.querySelector('.ks-contacts__map')) {
+      const a = document.createElement('a');
+      a.className = 'ks-contacts__row ks-contacts__map';
+      a.href = `https://yandex.by/maps/?ll=${ll}&z=${z}&pt=${pts.map((p) => `${p.lon},${p.lat},pm2dkm`).join('~')}&l=map`;
+      a.target = '_blank'; a.rel = 'noopener';
+      a.innerHTML = '<b>Яндекс.Карты</b><span>все точки в приложении, с маршрутом</span>';
+      side.insertBefore(a, side.querySelector('.ks-contacts__p'));
+    }
+  }
+
+  function start() {
+    if (started) return; started = true;
+    fetch('site-data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => build(d.points || [])).catch(fail);
+  }
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); start(); } }, { rootMargin: '500px 0px' });
+    io.observe(box);
+  } else start();
 })();
