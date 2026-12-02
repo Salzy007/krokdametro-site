@@ -853,3 +853,9 @@ button { font-family: inherit; }
 .ks-pop__a { font-size: 13.5px; color: var(--muted); }
 .ks-pop__go { display: inline-flex; align-items: center; min-height: 40px; margin-top: 6px; padding: 0 16px; border-radius: 999px; background: var(--ink); color: var(--paper) !important; font-weight: 600; font-size: 14px; text-decoration: none; }
 .ks-map__lock { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); font: 600 14px/1 var(--body); cursor: pointer; z-index: 1000; white-space: nowrap; }
+
+/* Все точки одинаково закрашены: и в списке, и на карте (раньше у метро были тёмные, у остальных светлые). */
+.ks-pt::before { background: var(--ink); border-color: var(--orange); }
+.ks-pt.is-closed::before { border-color: rgba(33, 29, 27, .3); }
+.ks-pin, .ks-pin--metro { background: var(--ink); }
+.ks-pin::after { inset: 8px; background: var(--orange); opacity: 1; }
