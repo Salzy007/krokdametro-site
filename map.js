@@ -3,7 +3,7 @@
   const box = document.getElementById('ksMap');
   if (!box) return;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const route = (p) => (p.oid ? `https://yandex.ru/maps/org/${encodeURIComponent(p.oid)}/` : `https://yandex.by/maps/?rtext=~${p.lat},${p.lon}&rtt=pd`);
+  const route = (p) => p.url || `https://yandex.by/maps/?rtext=~${p.lat},${p.lon}&rtt=pd`;
   let started = false;
 
   function fail() {
