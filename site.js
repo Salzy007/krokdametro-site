@@ -146,7 +146,29 @@
   // Верх блока по самому блоку (не по заголовку: заголовок может быть липким и «убегать» от расчёта).
   const anchorY = (el) => el.getBoundingClientRect().top + scrollY + parseFloat(getComputedStyle(el).paddingTop);
   let gliding = 0;
+  // Основной путь: встроенная плавная прокрутка браузера (идёт на отдельном потоке, липкая шапка не дёргается, особенно на iPhone).
+  // Ждём, пока страница остановится, и доводим до точной цели (если за время хода что-то сдвинулось). Свой ход ниже — запасной.
   function glide(goal) {
+    if (!('scrollBehavior' in document.documentElement.style)) { glideJs(goal); return; }
+    cancelAnimationFrame(gliding);
+    lockSpy = Date.now() + 3200;
+    const stop = () => { cancelAnimationFrame(gliding); lockSpy = 0; };
+    ['wheel', 'touchstart', 'keydown'].forEach((ev) => addEventListener(ev, stop, { once: true, passive: true }));
+    scrollTo({ top: goal(), behavior: 'smooth' });
+    const t0 = performance.now(); let last = scrollY, still = 0, fixed = false;
+    const watch = (now) => {
+      const y = scrollY;
+      if (Math.abs(y - last) < 0.5) still++; else { still = 0; last = y; }
+      if (still >= 6 || now - t0 > 3000) {
+        const g = goal();
+        if (!fixed && Math.abs(g - y) > 2) { fixed = true; still = 0; scrollTo({ top: g, behavior: Math.abs(g - y) > 80 ? 'smooth' : 'auto' }); }
+        else { lockSpy = Date.now() + 250; return; }
+      }
+      gliding = requestAnimationFrame(watch);
+    };
+    gliding = requestAnimationFrame(watch);
+  }
+  function glideJs(goal) {
     cancelAnimationFrame(gliding);
     const from = scrollY, t0 = performance.now(), dur = Math.min(1100, 550 + Math.abs(goal() - from) * 0.13);
     lockSpy = Date.now() + dur + 300;
@@ -554,6 +576,12 @@
       if (dx > dy && dx > 6 && e.cancelable) e.preventDefault();
     }, { passive: false });
     addEventListener('scroll', () => { if (window.scrollX) window.scrollTo(0, window.scrollY); }, { passive: true });
+    // пока идёт прокрутка, ставим на паузу бесконечные «живые» анимации (см. html.is-scrolling в site.css)
+    const rootEl = document.documentElement; let scrT = 0;
+    addEventListener('scroll', () => {
+      if (!rootEl.classList.contains('is-scrolling')) rootEl.classList.add('is-scrolling');
+      clearTimeout(scrT); scrT = setTimeout(() => rootEl.classList.remove('is-scrolling'), 180);
+    }, { passive: true });
   })();
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '0', 'a', 'c', 'x', 's', 'u'].includes(e.key.toLowerCase())) e.preventDefault();

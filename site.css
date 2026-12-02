@@ -866,3 +866,14 @@ html { width: 100%; }
 .ks-tabs, .ks-tabs * { touch-action: pan-x pan-y; }
 .ks-map.leaflet-container { touch-action: pan-y !important; }
 .ks-map.leaflet-container.leaflet-touch-drag { touch-action: none !important; }
+
+/* Пока страница едет (прокрутка, переходы по вкладкам), «живые» бесконечные анимации стоят на паузе:
+   пульс кнопок (box-shadow), неон марки (drop-shadow) и покачивания перерисовываются на главном потоке и отнимают кадры. */
+html.is-scrolling .ks-cta,
+html.is-scrolling .ks-cta::after,
+html.is-scrolling .ks-cta__ic,
+html.is-scrolling .ks-brand__mark,
+html.is-scrolling .ks-reel__float,
+html.is-scrolling .ks-steam,
+html.is-scrolling .ks-dogcard__dog,
+html.is-scrolling .ks-pt::after { animation-play-state: paused !important; }
