@@ -15,11 +15,13 @@
   function addLink(pts) {
     const side = document.querySelector('.ks-contacts');
     if (!side || side.querySelector('.ks-contacts__map')) return;
+    const lats = pts.map((p) => p.lat), lons = pts.map((p) => p.lon);
+    const ll = `${(Math.round((Math.min(...lons) + Math.max(...lons)) / 2 * 1e5) / 1e5)},${(Math.round((Math.min(...lats) + Math.max(...lats)) / 2 * 1e5) / 1e5)}`;
     const a = document.createElement('a');
     a.className = 'ks-contacts__row ks-contacts__map';
-    a.href = 'https://yandex.ru/maps/?text=KrokDaMetro%20Минск';
+    a.href = `https://yandex.ru/maps/?ll=${ll}&z=11&l=map&pt=${pts.map((p) => `${p.lon},${p.lat},pm2dkm`).join('~')}`;
     a.target = '_blank'; a.rel = 'noopener';
-    a.innerHTML = '<b>Яндекс.Карты</b><span>все точки KrokDaMetro, с маршрутом</span>';
+    a.innerHTML = '<b>Яндекс.Карты</b><span>все наши точки на одной карте</span>';
     side.insertBefore(a, side.querySelector('.ks-contacts__p'));
   }
 
