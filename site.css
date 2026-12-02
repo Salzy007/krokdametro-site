@@ -834,7 +834,7 @@ button { font-family: inherit; }
   .ks-map { height: 440px; }
 }
 /* Метки и окошки Leaflet в стиле сайта: только transform/opacity, без фильтров и теней на слоях карты. */
-.ks-map .leaflet-container { width: 100%; height: 100%; background: #E9E2D4; font-family: var(--body); outline: 0; }
+.ks-map.leaflet-container { background: #E9E2D4; font-family: var(--body); outline: 0; }
 .ks-map .leaflet-control-zoom { border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; margin: 12px; }
 .ks-map .leaflet-control-zoom a { width: 36px; height: 36px; line-height: 34px; background: var(--paper); color: var(--ink); border: 0; font-weight: 600; }
 .ks-map .leaflet-control-zoom a + a { border-top: 2px solid var(--ink); }
@@ -859,3 +859,10 @@ button { font-family: inherit; }
 .ks-pt.is-closed::before { border-color: rgba(33, 29, 27, .3); }
 .ks-pin, .ks-pin--metro { background: var(--ink); }
 .ks-pin::after { inset: 8px; background: var(--orange); opacity: 1; }
+
+/* Без боковой прокрутки и масштаба жестами: страница двигается только по вертикали. */
+html, body.ks { touch-action: pan-y; overscroll-behavior-x: none; }
+html { width: 100%; }
+.ks-tabs, .ks-tabs * { touch-action: pan-x pan-y; }
+.ks-map.leaflet-container { touch-action: pan-y !important; }
+.ks-map.leaflet-container.leaflet-touch-drag { touch-action: none !important; }

@@ -542,6 +542,19 @@
   // ---------- защита: без копирования, масштаба и сдвигов шрифта ----------
   ['gesturestart', 'gesturechange', 'gestureend'].forEach((ev) => document.addEventListener(ev, (e) => e.preventDefault()));
   document.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
+  // страница не ездит вбок и не масштабируется щипком: сдвиг по горизонтали гасим, кроме полосы вкладок и карты
+  (function () {
+    let sx = 0, sy = 0;
+    const free = (t) => t && t.closest && t.closest('.ks-tabs, .leaflet-container');
+    document.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+      if (free(e.target)) return;
+      if (e.touches.length > 1) { if (e.cancelable) e.preventDefault(); return; }
+      const dx = Math.abs(e.touches[0].clientX - sx), dy = Math.abs(e.touches[0].clientY - sy);
+      if (dx > dy && dx > 6 && e.cancelable) e.preventDefault();
+    }, { passive: false });
+    addEventListener('scroll', () => { if (window.scrollX) window.scrollTo(0, window.scrollY); }, { passive: true });
+  })();
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && ['+', '-', '=', '0', 'a', 'c', 'x', 's', 'u'].includes(e.key.toLowerCase())) e.preventDefault();
   });

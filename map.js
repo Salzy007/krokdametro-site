@@ -21,7 +21,7 @@
       zoomControl: true, scrollWheelZoom: false, attributionControl: true,
       zoomSnap: 0.5, zoomDelta: 1, wheelPxPerZoomLevel: 120,
       markerZoomAnimation: false, fadeAnimation: false, inertia: true, tap: false,
-      dragging: !touch, touchZoom: !touch,        // на телефоне карта не перехватывает прокрутку страницы, пока по ней не нажали
+      dragging: !touch, touchZoom: false, doubleClickZoom: false, boxZoom: false, bounceAtZoomLimits: false,   // жестами масштаб не меняется, только кнопками + и −; на телефоне карта не перехватывает прокрутку, пока по ней не нажали
     });
     map.attributionControl.setPrefix(false);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -42,7 +42,7 @@
     if (touch) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'ks-map__lock'; b.textContent = 'Нажмите, чтобы двигать карту';
-      b.addEventListener('click', () => { map.dragging.enable(); map.touchZoom.enable(); b.remove(); });
+      b.addEventListener('click', () => { map.dragging.enable(); b.remove(); });
       box.appendChild(b);
     }
     setTimeout(() => map.invalidateSize(), 250);
