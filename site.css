@@ -833,7 +833,7 @@ button { font-family: inherit; }
   .ks-mapbox { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 40px; }
   .ks-map { height: 440px; }
 }
-
-.ks-map iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-.ks-map iframe.is-locked { pointer-events: none; }
-.ks-map__lock { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); font: 600 14px/1 var(--body); cursor: pointer; z-index: 2; white-space: nowrap; }
+.ks-map--card { height: auto; min-height: 220px; padding: 24px 20px; display: grid; gap: 12px; align-content: center; justify-items: start; background: var(--paper); }
+.ks-map__t { font: 600 20px/1.2 var(--wide); letter-spacing: -.01em; }
+.ks-map__s { font-size: 15.5px; color: var(--muted); max-width: 44ch; }
+@media (min-width: 900px) { .ks-map--card { height: auto; min-height: 260px; padding: 32px 30px; } .ks-map__t { font-size: 26px; } }
