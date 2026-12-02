@@ -1,40 +1,42 @@
-// Карта точек: Leaflet + OpenStreetMap, подгружается, когда блок близко к экрану. Координаты берём из site-data.json.
+// Карта точек: виджет Яндекс.Карт (без ключа), все точки метками. Координаты берём из site-data.json.
 (function () {
   const box = document.getElementById('ksMap');
   if (!box) return;
-  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const route = (p) => `https://yandex.by/maps/?rtext=~${p.lat},${p.lon}&rtt=pd`;
   let started = false;
 
   function fail() {
     box.classList.add('is-fail');
     box.innerHTML = '<p class="ks-map__fail">Карта не загрузилась. Маршрут к каждой точке — кнопкой «Маршрут» в списке выше.</p>';
   }
-  function load(src, cb) { const s = document.createElement('script'); s.src = src; s.onload = cb; s.onerror = fail; document.head.appendChild(s); }
 
   function build(points) {
-    const L = window.L;
-    const map = L.map(box, { zoomControl: true, scrollWheelZoom: false, dragging: !L.Browser.mobile, tap: false, attributionControl: true });
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(map);
     const pts = points.filter((p) => typeof p.lat === 'number' && typeof p.lon === 'number');
-    pts.forEach((p) => {
-      const icon = L.divIcon({ className: '', html: `<span class="ks-pin${p.metro ? ' ks-pin--metro' : ''}${p.open ? '' : ' is-closed'}"></span>`, iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -14] });
-      const addr = p.address && p.address !== p.title ? `<br>${esc(p.address)}` : '';
-      L.marker([p.lat, p.lon], { icon, title: p.title, keyboard: true })
-        .bindPopup(`<b>${esc(p.metro ? 'м. ' + p.title : p.title)}</b>${addr}<br><a class="ks-map__go" href="${route(p)}" target="_blank" rel="noopener">Маршрут</a>`)
-        .addTo(map);
-    });
-    if (pts.length) map.fitBounds(L.latLngBounds(pts.map((p) => [p.lat, p.lon])), { padding: [34, 34], maxZoom: 14 });
-    else map.setView([53.9, 27.56], 11);
-    setTimeout(() => map.invalidateSize(), 300);
+    if (!pts.length) return fail();
+    const lats = pts.map((p) => p.lat), lons = pts.map((p) => p.lon);
+    const padLat = 0.012, padLon = 0.02;
+    const bbox = `${(Math.min(...lons) - padLon).toFixed(4)},${(Math.min(...lats) - padLat).toFixed(4)}~${(Math.max(...lons) + padLon).toFixed(4)},${(Math.max(...lats) + padLat).toFixed(4)}`;
+    const marks = pts.map((p) => `${p.lon},${p.lat},${p.open ? (p.metro ? 'pm2dkm' : 'pm2orm') : 'pm2grm'}`).join('~');
+    const f = document.createElement('iframe');
+    f.src = `https://yandex.ru/map-widget/v1/?bbox=${encodeURIComponent(bbox).replace(/%2C/g, ',').replace(/%7E/g, '~')}&pt=${marks}&lang=ru_RU&scroll=false`;
+    f.title = 'Карта точек KrokDaMetro';
+    f.loading = 'lazy';
+    f.referrerPolicy = 'no-referrer-when-downgrade';
+    f.setAttribute('frameborder', '0');
+    f.onerror = fail;
+    box.appendChild(f);
+    // На телефоне карта не перехватывает прокрутку страницы, пока по ней не нажали.
+    if (matchMedia('(hover: none)').matches) {
+      f.classList.add('is-locked');
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'ks-map__lock'; b.textContent = 'Нажмите, чтобы двигать карту';
+      b.addEventListener('click', () => { f.classList.remove('is-locked'); b.remove(); });
+      box.appendChild(b);
+    }
   }
 
   function start() {
     if (started) return; started = true;
-    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'; document.head.appendChild(css);
-    fetch('site-data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => {
-      load('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js', () => build(d.points || []));
-    }).catch(fail);
+    fetch('site-data.json', { cache: 'no-store' }).then((r) => r.json()).then((d) => build(d.points || [])).catch(fail);
   }
 
   if ('IntersectionObserver' in window) {
