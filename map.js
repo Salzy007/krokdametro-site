@@ -3,8 +3,7 @@
   const box = document.getElementById('ksMap');
   if (!box) return;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const fmt = (n) => (Math.round(n * 1e5) / 1e5).toString();
-  const route = (p) => `https://yandex.by/maps/?rtext=~${p.lat},${p.lon}&rtt=pd`;
+  const route = (p) => (p.oid ? `https://yandex.ru/maps/org/${encodeURIComponent(p.oid)}/` : `https://yandex.by/maps/?rtext=~${p.lat},${p.lon}&rtt=pd`);
   let started = false;
 
   function fail() {
@@ -16,13 +15,11 @@
   function addLink(pts) {
     const side = document.querySelector('.ks-contacts');
     if (!side || side.querySelector('.ks-contacts__map')) return;
-    const lats = pts.map((p) => p.lat), lons = pts.map((p) => p.lon);
-    const ll = `${fmt((Math.min(...lons) + Math.max(...lons)) / 2)},${fmt((Math.min(...lats) + Math.max(...lats)) / 2)}`;
     const a = document.createElement('a');
     a.className = 'ks-contacts__row ks-contacts__map';
-    a.href = `https://yandex.by/maps/?ll=${ll}&z=11&pt=${pts.map((p) => `${p.lon},${p.lat},pm2dkm`).join('~')}&l=map`;
+    a.href = 'https://yandex.ru/maps/?text=KrokDaMetro%20Минск';
     a.target = '_blank'; a.rel = 'noopener';
-    a.innerHTML = '<b>Яндекс.Карты</b><span>все точки в приложении, с маршрутом</span>';
+    a.innerHTML = '<b>Яндекс.Карты</b><span>все точки KrokDaMetro, с маршрутом</span>';
     side.insertBefore(a, side.querySelector('.ks-contacts__p'));
   }
 
@@ -48,7 +45,7 @@
       const addr = p.address && p.address !== p.title ? `<span class="ks-pop__a">${esc(p.address)}</span>` : '';
       const hrs = p.hours ? `<span class="ks-pop__a">${esc(p.hours)}</span>` : '';
       L.marker([p.lat, p.lon], { icon, title: p.title, keyboard: true, riseOnHover: false })
-        .bindPopup(`<b class="ks-pop__t">${esc(p.metro ? 'м. ' + p.title : p.title)}</b>${addr}${hrs}<a class="ks-pop__go" href="${route(p)}" target="_blank" rel="noopener">Маршрут</a>`, { closeButton: false, autoPanPadding: [20, 20], maxWidth: 240 })
+        .bindPopup(`<b class="ks-pop__t">${esc(p.metro ? 'м. ' + p.title : p.title)}</b>${addr}${hrs}<a class="ks-pop__go" href="${route(p)}" target="_blank" rel="noopener">Яндекс.Карты</a>`, { closeButton: false, autoPanPadding: [20, 20], maxWidth: 240 })
         .addTo(map);
     });
     map.fitBounds(L.latLngBounds(pts.map((p) => [p.lat, p.lon])), { padding: [40, 40], maxZoom: 14 });
