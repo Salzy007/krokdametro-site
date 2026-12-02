@@ -148,7 +148,7 @@
   let gliding = 0;
   function glide(goal) {
     cancelAnimationFrame(gliding);
-    const from = scrollY, t0 = performance.now(), dur = Math.min(900, 450 + Math.abs(goal() - from) * 0.12);
+    const from = scrollY, t0 = performance.now(), dur = Math.min(1100, 550 + Math.abs(goal() - from) * 0.13);
     lockSpy = Date.now() + dur + 300;
     const stop = () => { cancelAnimationFrame(gliding); lockSpy = 0; };
     ['wheel', 'touchstart', 'keydown'].forEach((ev) => addEventListener(ev, stop, { once: true, passive: true }));
@@ -437,7 +437,7 @@
   }
 
   const up = $('ksUp');
-  if (up) up.addEventListener('click', (e) => { e.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); });
+  if (up) up.addEventListener('click', (e) => { e.preventDefault(); activeCat = 'top'; markTab(); glide(() => 0); });
 
   // ---------- анимации появления (только transform/opacity; при reduced-motion выключены) ----------
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {

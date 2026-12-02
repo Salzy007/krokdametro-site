@@ -56,8 +56,8 @@
     }).catch(fail);
   }
 
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); start(); } }, { rootMargin: '600px 0px' });
-    io.observe(box);
-  } else start();
+  // Строим карту заранее, пока страница простаивает, а не на лету при прокрутке (иначе рывок и просадка кадров при переходах по вкладкам).
+  const idle = (fn) => { if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 4000 }); else setTimeout(fn, 1500); };
+  const kick = () => setTimeout(() => idle(start), 1200);
+  if (document.readyState === 'complete') kick(); else addEventListener('load', kick, { once: true });
 })();
