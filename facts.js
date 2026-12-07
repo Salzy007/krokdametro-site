@@ -19,7 +19,9 @@
 (function(){
   document.querySelectorAll('.ks-fact').forEach(function(el){
     el.setAttribute('role','button'); el.setAttribute('tabindex','0'); el.setAttribute('aria-pressed','false');
-    const tg=function(){ const on=el.classList.toggle('is-on'); el.setAttribute('aria-pressed',on?'true':'false'); };
+    // плашка загорается и сама гаснет; повторное нажатие гасит сразу
+    const set=function(on){ el.classList.toggle('is-on',on); el.setAttribute('aria-pressed',on?'true':'false'); };
+    const tg=function(){ clearTimeout(el._t); const on=!el.classList.contains('is-on'); set(on); if(on) el._t=setTimeout(function(){ set(false); },1600); };
     el.addEventListener('click',tg);
     el.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tg(); } });
   });
