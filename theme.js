@@ -16,6 +16,11 @@
   };
   buttons.forEach((b) => b.addEventListener('click', () => {
     const next = !isDark();
+    const r = b.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    root.style.setProperty('--tx', x + 'px'); root.style.setProperty('--ty', y + 'px');
+    root.style.setProperty('--tr', Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 'px');
+    b.classList.add('is-spin'); setTimeout(() => b.classList.remove('is-spin'), 520);
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (document.startViewTransition && !calm) { try { document.startViewTransition(() => apply(next)); return; } catch (e) { /* ниже без анимации */ } }
     apply(next);

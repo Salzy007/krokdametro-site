@@ -904,8 +904,16 @@ html.is-scrolling .ks-pt::after { animation-play-state: paused !important; }
 .ks-fact__tx { min-width: 0; }
 .ks-fact__t { font: 600 18px/1.2 var(--wide); letter-spacing: -.01em; overflow-wrap: break-word; }
 .ks-fact__d { margin-top: 6px; font-size: 15px; line-height: 1.45; color: var(--muted); }
-.ks-fact--lead { background: var(--orange); border-color: #211D1B; }
-.ks-fact--lead .ks-fact__ic { background: #211D1B; color: var(--orange); }
+/* Плашки нажимаются: оранжевый слой проявляется через opacity, ничего не прыгает */
+.ks-fact { position: relative; isolation: isolate; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; transition: transform .18s ease; }
+.ks-fact::before { content: ""; position: absolute; inset: -2px; z-index: -1; border-radius: 18px; background: var(--orange); border: 2px solid #211D1B; opacity: 0; transition: opacity .28s ease; pointer-events: none; }
+.ks-fact:active { transform: scale(.97); }
+.ks-fact:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+.ks-fact.is-on::before { opacity: 1; }
+.ks-fact.is-on { color: #211D1B; }
+.ks-fact__ic { transition: background-color .28s ease, color .28s ease; }
+.ks-fact.is-on .ks-fact__ic { background: #211D1B; color: var(--orange); }
+@media (hover: hover) { .ks-fact:not(.is-on):hover::before { opacity: .14; } }
 .ks-fact--lead .ks-fact__t { font-size: 26px; }
 @media (min-width: 640px) { .ks-facts__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } }
 @media (min-width: 1000px) {
@@ -920,7 +928,12 @@ html.is-scrolling .ks-pt::after { animation-play-state: paused !important; }
 .ks-theme .ks-theme__sun { display: none; }
 :root[data-theme="dark"] .ks-theme .ks-theme__sun { display: block; }
 :root[data-theme="dark"] .ks-theme .ks-theme__moon { display: none; }
-::view-transition-group(root) { animation-duration: .3s; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { z-index: 2; animation: ks-reveal .65s cubic-bezier(.4, 0, .2, 1) both; }
+::view-transition-old(root) { z-index: 1; }
+@keyframes ks-reveal { from { clip-path: circle(0 at var(--tx, 50%) var(--ty, 0)); } to { clip-path: circle(var(--tr, 150%) at var(--tx, 50%) var(--ty, 0)); } }
+.ks-theme svg { transition: transform .5s cubic-bezier(.3, 1.4, .5, 1); }
+.ks-theme.is-spin svg { transform: rotate(360deg) scale(1.1); }
 
 /* ---------- Тёмная тема ----------
    Цвета страницы переворачиваются (текст светлый, фон тёмный). Компоненты со своим дизайном
@@ -933,7 +946,7 @@ html.is-scrolling .ks-pt::after { animation-play-state: paused !important; }
 :root[data-theme="dark"] .ks-intro,
 :root[data-theme="dark"] .ks-hero,
 :root[data-theme="dark"] .ks-bag,
-:root[data-theme="dark"] .ks-fact--lead,
+:root[data-theme="dark"] .ks-fact.is-on,
 :root[data-theme="dark"] .ks-pin { --ink: #211D1B; --paper: #F3EEE6; --line: rgba(33, 29, 27, .14); --dots: rgba(33, 29, 27, .32); --muted: rgba(33, 29, 27, .66); }
 :root[data-theme="dark"] .ks-top .ks-brand, :root[data-theme="dark"] .ks-tabsbar .ks-brand { --muted: rgba(243, 238, 230, .64); }
 :root[data-theme="dark"] .ks-band--how { background: #1E1A18; }
@@ -961,3 +974,9 @@ html.is-scrolling .ks-pt::after { animation-play-state: paused !important; }
 
 .ks-theme-link { color: inherit; border: 0; margin-right: 8px; }
 @media (min-width: 900px) and (max-width: 1023px) { .ks-tab { padding: 0 12px; font-size: 13px; } .ks-tabs { gap: 2px; } .ks-tabsbar__cta { gap: 8px; } }
+
+/* Тёмная тема: вместо белых рамок — тонкие приглушённые */
+:root[data-theme="dark"] .ks-fact:not(.is-on), :root[data-theme="dark"] .ks-contacts__row, :root[data-theme="dark"] .ks-chip { border-color: rgba(243, 238, 230, .16); }
+:root[data-theme="dark"] .ks-map.leaflet-container { border-color: rgba(243, 238, 230, .16); }
+:root[data-theme="dark"] .ks-map.leaflet-container .leaflet-bar, :root[data-theme="dark"] .ks-map.leaflet-container .leaflet-bar a + a, :root[data-theme="dark"] .ks-map .leaflet-popup-content-wrapper { border-color: rgba(243, 238, 230, .22); }
+:root[data-theme="dark"] .ks-fact.is-on { border-color: transparent; }

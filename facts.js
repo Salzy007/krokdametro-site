@@ -14,3 +14,13 @@
       if (pc) set('points', pc + ' ' + plural(pc, 'точка', 'точки', 'точек'));
     }).catch(() => {});
 })();
+
+// Плашки нажимаются: загораются оранжевым и гаснут
+(function(){
+  document.querySelectorAll('.ks-fact').forEach(function(el){
+    el.setAttribute('role','button'); el.setAttribute('tabindex','0'); el.setAttribute('aria-pressed','false');
+    const tg=function(){ const on=el.classList.toggle('is-on'); el.setAttribute('aria-pressed',on?'true':'false'); };
+    el.addEventListener('click',tg);
+    el.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); tg(); } });
+  });
+})();
