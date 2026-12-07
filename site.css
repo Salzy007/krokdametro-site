@@ -894,3 +894,70 @@ html.is-scrolling .ks-pt::after { animation-play-state: paused !important; }
 .ks-map.leaflet-container .leaflet-bar a { background: var(--paper); color: var(--ink); border-bottom: 0; }
 .ks-map.leaflet-container .leaflet-bar a + a { border-top: 2px solid var(--ink); }
 .ks-map.leaflet-container .leaflet-bar a:hover { background: var(--orange); }
+
+/* ---------- Плашки «Что важно знать» ---------- */
+.ks-facts { margin-top: 40px; }
+.ks-facts__h { margin-bottom: 14px; }
+.ks-facts__grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.ks-fact { display: flex; gap: 14px; align-items: flex-start; padding: 16px; border: 2px solid var(--ink); border-radius: 18px; min-width: 0; }
+.ks-fact__ic { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--orange); color: #211D1B; }
+.ks-fact__tx { min-width: 0; }
+.ks-fact__t { font: 600 18px/1.2 var(--wide); letter-spacing: -.01em; overflow-wrap: break-word; }
+.ks-fact__d { margin-top: 6px; font-size: 15px; line-height: 1.45; color: var(--muted); }
+.ks-fact--lead { background: var(--orange); border-color: #211D1B; }
+.ks-fact--lead .ks-fact__ic { background: #211D1B; color: var(--orange); }
+.ks-fact--lead .ks-fact__t { font-size: 26px; }
+@media (min-width: 640px) { .ks-facts__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; } }
+@media (min-width: 1000px) {
+  .ks-facts__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ks-fact { flex-direction: column; gap: 16px; padding: 20px; }
+  .ks-fact__t { font-size: 19px; }
+  .ks-fact--lead .ks-fact__t { font-size: 30px; }
+}
+
+/* ---------- Переключатель темы ---------- */
+.ks-theme { cursor: pointer; background: transparent; padding: 0; font: inherit; }
+.ks-theme .ks-theme__sun { display: none; }
+:root[data-theme="dark"] .ks-theme .ks-theme__sun { display: block; }
+:root[data-theme="dark"] .ks-theme .ks-theme__moon { display: none; }
+::view-transition-group(root) { animation-duration: .3s; }
+
+/* ---------- Тёмная тема ----------
+   Цвета страницы переворачиваются (текст светлый, фон тёмный). Компоненты со своим дизайном
+   (шапка, оранжевый блок, доска меню, пакет, подвал, метки) получают прежнюю палитру обратно. */
+:root[data-theme="dark"] { color-scheme: dark; --ink: #F3EEE6; --paper: #161311; --line: rgba(243, 238, 230, .16); --dots: rgba(243, 238, 230, .3); --muted: rgba(243, 238, 230, .64); }
+:root[data-theme="dark"] .ks-top,
+:root[data-theme="dark"] .ks-tabsbar,
+:root[data-theme="dark"] .ks-band--menu,
+:root[data-theme="dark"] .ks-foot,
+:root[data-theme="dark"] .ks-intro,
+:root[data-theme="dark"] .ks-hero,
+:root[data-theme="dark"] .ks-bag,
+:root[data-theme="dark"] .ks-fact--lead,
+:root[data-theme="dark"] .ks-pin { --ink: #211D1B; --paper: #F3EEE6; --line: rgba(33, 29, 27, .14); --dots: rgba(33, 29, 27, .32); --muted: rgba(33, 29, 27, .66); }
+:root[data-theme="dark"] .ks-top .ks-brand, :root[data-theme="dark"] .ks-tabsbar .ks-brand { --muted: rgba(243, 238, 230, .64); }
+:root[data-theme="dark"] .ks-band--how { background: #1E1A18; }
+:root[data-theme="dark"] .ks-band--menu::before { background: radial-gradient(circle 11px at 50% 0, #1E1A18 98%, transparent) 0 0 / 26px 11px repeat-x; }
+:root[data-theme="dark"] .ks-band--menu::after { background: radial-gradient(circle 11px at 50% 100%, #161311 98%, transparent) 0 0 / 26px 11px repeat-x; }
+:root[data-theme="dark"] .ks-clip { box-shadow: 0 0 0 1px rgba(243, 238, 230, .12); }
+:root[data-theme="dark"] .ks-map.leaflet-container { background: #1C1816; }
+:root[data-theme="dark"] .ks-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.84) contrast(.92) saturate(.7); }
+:root[data-theme="dark"] .ks-contacts__row:hover, :root[data-theme="dark"] .ks-map.leaflet-container .leaflet-bar a:hover { color: #211D1B; }
+:root[data-theme="dark"] .ks-pt::before { background: #211D1B; }
+
+/* Липкая лента на компьютере: с кнопкой темы не хватало места, название наезжало на вкладки. */
+@media (min-width: 900px) {
+  .ks-tabsbar__in { grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 16px; }
+  .ks-tabs { justify-self: center; gap: 4px; }
+  .ks-tab { padding: 0 18px; }
+}
+@media (min-width: 900px) and (max-width: 1199px) { .ks-tabsbar__brand .ks-brand__name { display: none; } }
+@media (min-width: 1200px) { .ks-tab { padding: 0 24px; } }
+
+/* Кнопка темы в подвале (на телефоне шапка уезжает при прокрутке). */
+.ks-theme-link { cursor: pointer; font: inherit; }
+.ks-theme-link::before { content: attr(data-off); }
+:root[data-theme="dark"] .ks-theme-link::before { content: attr(data-on); }
+
+.ks-theme-link { color: inherit; border: 0; margin-right: 8px; }
+@media (min-width: 900px) and (max-width: 1023px) { .ks-tab { padding: 0 12px; font-size: 13px; } .ks-tabs { gap: 2px; } .ks-tabsbar__cta { gap: 8px; } }
