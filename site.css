@@ -32,7 +32,7 @@ body.ks {
 .ks-btn {
   display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px;
   border-radius: 999px; font: 600 14px/1 var(--wide); letter-spacing: .01em; text-decoration: none; white-space: nowrap;
-  transition: transform .12s ease;
+  transition: transform .25s ease;
 }
 .ks-btn:active { transform: scale(.97); }
 .ks-btn--ink { background: var(--ink); color: var(--paper) !important; }
@@ -107,10 +107,10 @@ body.ks {
 .ks-item__extra b { font-weight: 600; }
 
 .ks-tabs__bg { position: absolute; left: 0; top: 0; height: 40px; border-radius: 999px; background: var(--ink); pointer-events: none;
-  transition: transform .28s cubic-bezier(.3, .8, .3, 1), width .28s cubic-bezier(.3, .8, .3, 1); }
+  transition: transform .25s cubic-bezier(.3, .8, .3, 1), width .25s cubic-bezier(.3, .8, .3, 1); }
 .ks-tab {
   position: relative; flex: none; height: 40px; padding: 0 16px; border: 2px solid var(--line); border-radius: 999px; background: transparent;
-  color: var(--ink); font: 600 13px/1 var(--wide); cursor: pointer; transition: color .2s;
+  color: var(--ink); font: 600 13px/1 var(--wide); cursor: pointer; transition: color .25s;
 }
 .ks-tab.is-on { color: var(--paper); border-color: transparent; }
 .ks-cat { scroll-margin-top: 64px; }
@@ -148,10 +148,10 @@ body.ks {
 
 /* мелочи */
 @media (hover: hover) {
-  .ks-btn { transition: transform .15s ease, box-shadow .15s ease; }
+  .ks-btn { transition: transform .25s ease, box-shadow .25s ease; }
   .ks-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 0 rgba(33, 29, 27, .18); }
   .ks-tab:not(.is-on):hover { border-color: var(--ink); }
-  .ks-pt, .ks-item { transition: padding-left .18s ease; }
+  .ks-pt, .ks-item { transition: padding-left .25s ease; }
   .ks-pt:hover, .ks-item:hover { padding-left: 8px; }
   .ks-hero__img { transition: transform .35s cubic-bezier(.3, .8, .3, 1); }
   .ks-hero__img:hover { transform: rotate(-3deg) scale(1.03); }
@@ -237,7 +237,7 @@ body.ks {
 .ks-clip.is-wipe .ks-wipe { animation: ksWipe .62s cubic-bezier(.55, 0, .35, 1) both; }
 @keyframes ksWipe { 0% { opacity: 1; transform: translateX(0) skewX(-14deg); } 100% { opacity: 1; transform: translateX(-560px) skewX(-14deg); } }
 .ks-bgline { transform-box: view-box; }
-.ks-dots circle { opacity: .3; transition: opacity .3s, transform .3s; transform-box: fill-box; transform-origin: center; }
+.ks-dots circle { opacity: .3; transition: opacity .25s, transform .25s; transform-box: fill-box; transform-origin: center; }
 .ks-clip[data-s="1"] .ks-dots circle:nth-child(1), .ks-clip[data-s="2"] .ks-dots circle:nth-child(2), .ks-clip[data-s="3"] .ks-dots circle:nth-child(3),
 .ks-clip[data-s="4"] .ks-dots circle:nth-child(4), .ks-clip[data-s="5"] .ks-dots circle:nth-child(5), .ks-clip[data-s="6"] .ks-dots circle:nth-child(6) { opacity: 1; fill: #F4A137; transform: scale(1.9); }
 
@@ -423,14 +423,14 @@ body.ks { font-size: 17px; line-height: 1.55; }
 .ks-band--menu .ks-note { color: rgba(243, 238, 230, .68); }
 .ks-menu, .ks-menu[aria-busy="true"] { display: block; min-height: 360px; }
 .ks-chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 8px 0 28px; }
-.ks-chip2 { min-height: 48px; padding: 0 22px; border: 2px solid rgba(243, 238, 230, .4); border-radius: 999px; background: transparent; color: var(--paper); font: 600 14px/1 var(--wide); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.ks-chip2 { min-height: 48px; padding: 0 22px; border: 2px solid rgba(243, 238, 230, .4); border-radius: 999px; background: transparent; color: var(--paper); font: 600 14px/1 var(--wide); cursor: pointer; transition: background .25s, color .25s, border-color .25s; }
 .ks-chip2.is-on { background: var(--orange); border-color: var(--orange); color: var(--ink); }
 .ks-cat[hidden] { display: none; }
 .ks-item { padding: 16px 0; border-bottom: 1px solid rgba(243, 238, 230, .14); break-inside: avoid; }
 .ks-item:last-child { border-bottom: 0; }
 .ks-line { justify-content: space-between; align-items: baseline; gap: 16px; }
 .ks-line__name { font: 500 20px/1.25 var(--body); color: var(--paper); }
-.ks-line__price { font: 600 20px/1 var(--wide); color: var(--paper); transition: color .15s; }
+.ks-line__price { font: 600 20px/1 var(--wide); color: var(--paper); transition: color .25s; }
 .ks-line__price i { margin-right: 6px; font: 500 14px/1 var(--body); color: rgba(243, 238, 230, .55); }
 .ks-line--size .ks-line__name { color: rgba(243, 238, 230, .7); }
 .ks-item__desc { margin-top: 4px; font-size: 15px; color: rgba(243, 238, 230, .6); }
@@ -660,7 +660,7 @@ html.ks-locked { overflow: hidden; }
 
 /* ---- шапка: соцсети и яркая кнопка «Заказать» ---- */
 .ks-top__right { display: flex; align-items: center; gap: 8px; }
-.ks-round--top { width: 40px; height: 40px; border-color: rgba(243, 238, 230, .32); color: var(--paper); transition: transform .15s, background-color .15s, color .15s, border-color .15s; }
+.ks-round--top { width: 40px; height: 40px; border-color: rgba(243, 238, 230, .32); color: var(--paper); transition: transform .25s, background-color .25s, color .25s, border-color .25s; }
 .ks-tabsbar__cta { align-items: center; gap: 10px; }
 @media (min-width: 900px) { .ks-tabsbar__cta { display: flex; } .ks-round--top { width: 44px; height: 44px; } }
 .ks-tabsbar .ks-btn--ink { background: var(--orange); color: var(--ink) !important; }
@@ -692,28 +692,28 @@ html.ks-locked { overflow: hidden; }
   .ks-how__line:hover { padding-left: 20px; }
   .ks-clip { transition: transform .35s cubic-bezier(.2, .9, .3, 1.2); }
   .ks-clip:hover { transform: translateY(-4px) rotate(-.4deg); }
-  .ks-line__name { transition: transform .2s ease, color .2s; }
+  .ks-line__name { transition: transform .25s ease, color .25s; }
   .ks-item:hover .ks-line__name { transform: translateX(8px); color: var(--orange); }
-  .ks-tag { transition: background-color .15s, color .15s, transform .15s, border-color .15s; cursor: default; }
+  .ks-tag { transition: background-color .25s, color .25s, transform .25s, border-color .25s; cursor: default; }
   .ks-tag:hover { background: var(--orange); border-color: var(--orange); color: var(--ink); transform: translateY(-2px); }
-  .ks-sizecard { transition: transform .2s, border-color .2s; }
+  .ks-sizecard { transition: transform .25s, border-color .25s; }
   .ks-sizecard:hover { border-color: var(--orange); transform: translateY(-4px); }
   .ks-dogcard__art { transition: transform .4s cubic-bezier(.2, .9, .3, 1.2); }
   .ks-dogcard__art:hover { transform: rotate(0deg) scale(1.04); }
   .ks-dogcard__art:hover .ks-dogcard__dog { animation-duration: 1.2s; }
-  .ks-dogcard__name { transition: color .2s, letter-spacing .3s; }
+  .ks-dogcard__name { transition: color .25s, letter-spacing .25s; }
   .ks-dogcard:hover .ks-dogcard__name { color: var(--orange); }
-  .ks-pt__title { background: linear-gradient(var(--orange), var(--orange)) 0 100% / 0 3px no-repeat; transition: background-size .3s ease; width: fit-content; }
+  .ks-pt__title { background: linear-gradient(var(--orange), var(--orange)) 0 100% / 0 3px no-repeat; transition: background-size .25s ease; width: fit-content; }
   .ks-pt:hover .ks-pt__title { background-size: 100% 3px; }
-  .ks-pt::before { transition: transform .2s cubic-bezier(.2, .9, .3, 1.4); }
+  .ks-pt::before { transition: transform .25s cubic-bezier(.2, .9, .3, 1.4); }
   .ks-pt:hover::before { transform: scale(1.25); }
-  .ks-pt__eta { transition: transform .2s, color .2s; }
+  .ks-pt__eta { transition: transform .25s, color .25s; }
   .ks-pt:hover .ks-pt__eta { transform: scale(1.08); }
-  .ks-bag { transition: transform .3s cubic-bezier(.2, .9, .3, 1.2); }
+  .ks-bag { transition: transform .25s cubic-bezier(.2, .9, .3, 1.2); }
   .ks-bag:hover { transform: rotate(-.6deg) scale(1.01); }
-  .ks-foot a:not(.ks-btn):not(.ks-round) { background: linear-gradient(var(--orange), var(--orange)) 0 100% / 0 2px no-repeat; transition: background-size .3s ease, color .2s; }
+  .ks-foot a:not(.ks-btn):not(.ks-round) { background: linear-gradient(var(--orange), var(--orange)) 0 100% / 0 2px no-repeat; transition: background-size .25s ease, color .25s; }
   .ks-foot a:not(.ks-btn):not(.ks-round):hover { background-size: 100% 2px; color: var(--orange); }
-  .ks-foot__hrow { transition: padding-left .2s, color .2s; }
+  .ks-foot__hrow { transition: padding-left .25s, color .25s; }
   .ks-foot__hrow:hover { padding-left: 8px; color: var(--orange); }
 }
 
@@ -731,13 +731,13 @@ html.ks-locked { overflow: hidden; }
 
 /* ---- отклик на касание пальцем ---- */
 .ks-taps { position: fixed; inset: 0; z-index: 950; pointer-events: none; overflow: hidden; }
-.ks-tap { position: absolute; width: 96px; height: 96px; margin: -48px 0 0 -48px; border: 3px solid var(--orange); border-radius: 50%; background: rgba(244, 161, 55, .22); animation: ksTap .6s ease-out forwards; }
+.ks-tap { position: absolute; width: 96px; height: 96px; margin: -48px 0 0 -48px; border: 3px solid var(--orange); border-radius: 50%; background: rgba(244, 161, 55, .22); animation: ksTap .25s ease-out forwards; }
 @keyframes ksTap { from { transform: scale(.2); opacity: .95; } to { transform: scale(1.25); opacity: 0; } }
 .ks-item.ks-pop .ks-line__name, .ks-pt.ks-pop .ks-pt__title, .ks-how__line.ks-pop b, .ks-dogcard__name.ks-pop { color: var(--orange); }
 .ks-tag.ks-pop, .ks-sizecard.ks-pop { border-color: var(--orange); }
 .ks-tab:active, .ks-chip2:active, .ks-chip:active { transform: scale(.94); }
 .ks-round:active { transform: scale(.9); background: var(--orange); color: var(--ink); }
-.ks-prog i { transition: transform .1s; }
+.ks-prog i { transition: transform .25s; }
 @media (prefers-reduced-motion: reduce) { .ks-tap { display: none; } }
 
 /* ---- плавность: меньше перерисовок (на телефоне падал fps) ---- */
@@ -814,8 +814,8 @@ button { font-family: inherit; }
 
 /* ---- «поезд» в ленте: плавный догон вместо рывков (в Safari скролл идёт на другом потоке, чем JS) ---- */
 .ks-prog { contain: layout paint style; }
-.ks-prog b { will-change: auto; transition: transform .22s ease-out; }
-.ks-prog i { transition: transform .22s ease-out; }
+.ks-prog b { will-change: auto; transition: transform .25s ease-out; }
+.ks-prog i { transition: transform .25s ease-out; }
 
 /* Карта и контакты. Высоты фиксированы, чтобы ничего не прыгало при загрузке карты. */
 .ks-mapbox { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; margin-top: 36px; }
@@ -905,13 +905,13 @@ html.is-scrolling .ks-pt::after { animation-play-state: paused !important; }
 .ks-fact__t { font: 600 18px/1.2 var(--wide); letter-spacing: -.01em; overflow-wrap: break-word; }
 .ks-fact__d { margin-top: 6px; font-size: 15px; line-height: 1.45; color: var(--muted); }
 /* Плашки нажимаются: оранжевый слой проявляется через opacity, ничего не прыгает */
-.ks-fact { position: relative; isolation: isolate; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; transition: transform .18s ease; }
-.ks-fact::before { content: ""; position: absolute; inset: -2px; z-index: -1; border-radius: 18px; background: var(--orange); border: 2px solid #211D1B; opacity: 0; transition: opacity .28s ease; pointer-events: none; }
+.ks-fact { position: relative; isolation: isolate; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; transition: transform .25s ease; }
+.ks-fact::before { content: ""; position: absolute; inset: -2px; z-index: -1; border-radius: 18px; background: var(--orange); border: 2px solid #211D1B; opacity: 0; transition: opacity .25s ease; pointer-events: none; }
 .ks-fact:active { transform: scale(.97); }
 .ks-fact:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
 .ks-fact.is-on::before { opacity: 1; }
 .ks-fact.is-on { color: #211D1B; }
-.ks-fact__ic { transition: background-color .28s ease, color .28s ease; }
+.ks-fact__ic { transition: background-color .25s ease, color .25s ease; }
 .ks-fact.is-on .ks-fact__ic { background: #211D1B; color: var(--orange); }
 @media (hover: hover) { .ks-fact:not(.is-on):hover::before { opacity: .14; } }
 .ks-fact--lead .ks-fact__t { font-size: 26px; }
